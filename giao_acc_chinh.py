@@ -246,6 +246,13 @@ def nen_bat_lai_sau_loi(trang_thai, chay_lai, lan_da_bat=0, gioi_han=None):
     if not chay_lai:
         return False
     return str(trang_thai).startswith(("Dừng:", "Lỗi"))
+
+
+def la_loi_xa_acc_chinh(loi):
+    """Lỗi vì chưa đứng sát / khác map — cần chạy lại gần acc chính rồi giao tiếp."""
+    chu = str(loi).lower()
+    return any(mau in chu for mau in (
+        "ở gần", "không nhận được lời mời", "không cùng map", "chưa tới chỗ"))
 KHOANG_CACH_DUNG_CHO = 3
 GIAY_CHAY_TOI = 90
 GIAY_GUI_LAI_CHAY = 5
@@ -1088,6 +1095,57 @@ class GiaoAccChinhEngine:
         if not self._cho(toi, GIAY_CHAY_TOI):
             raise LoiGiaoAccChinh(f"{ten} chạy {GIAY_CHAY_TOI} giây chưa tới ({xy[0]}, {xy[1]})")
 
+    def _bam_f12_hien_nguoi(self, game, ten):
+        """F12 một lần để hiện người (đã ẩn thì hiện). Chỉ gọi khi lỗi không thấy gần."""
+        from an_nguoi_choi import bam_f12
+        try:
+            bam_f12(game.lua.hwnd)
+            self.in_log(f"{ten}: bấm F12 hiện người chơi để giao dịch")
+        except (OSError, AttributeError) as loi:
+            self.in_log(f"{ten}: không bấm được F12 ({loi})")
+
+    def _chay_lai_gan_acc_chinh(self, game, ten):
+        """Acc phụ chạy sát acc chính rồi giao lại (kể cả đang gần — refresh list người quanh)."""
+        ten_chinh = self.tk_chinh["nhan_vat"]
+        self.in_log(f"{ten}: chạy lại gần {ten_chinh} rồi giao dịch lại")
+        try:
+            a, b = self._doc(self.chinh), self._doc(game)
+            if (not a or not b or a.get("map") != b.get("map")
+                    or not la_dai_ly(a.get("map") or "") or not la_dai_ly(b.get("map") or "")):
+                self._ve_dai_ly(game, ten)
+                try:
+                    self._chay_toi(self.chinh, ten_chinh, NPC_TAN_THU[1])
+                except LoiGiaoAccChinh as loi:
+                    self.in_log(f"{ten_chinh}: {loi} — vẫn giao")
+                try:
+                    self._chay_toi(game, ten, NPC_TAN_THU[1])
+                except LoiGiaoAccChinh as loi:
+                    self.in_log(f"{loi} — vẫn giao dịch lại")
+                self.dung.wait(1)
+                return
+
+            lan_gui = [0.0]
+            bat_dau = time.time()
+
+            def toi():
+                aa, bb = self._doc(self.chinh), self._doc(game)
+                if not aa or not bb or aa.get("map") != bb.get("map"):
+                    return False
+                gan = math.hypot(aa["x"] - bb["x"], aa["y"] - bb["y"]) <= KHOANG_CACH_DUNG_CHO
+                if time.time() - lan_gui[0] >= GIAY_GUI_LAI_CHAY:
+                    lan_gui[0] = time.time()
+                    game.lua.chay(f"AutoRunToTarget({int(aa['x']) + 1}, {int(aa['y'])})")
+                # Đứng sát rồi vẫn chờ ≥2s để list người quanh kịp cập nhật.
+                return gan and time.time() - bat_dau >= 2
+
+            if not self._cho(toi, GIAY_CHAY_TOI):
+                self.in_log(f"{ten}: chưa chạy sát {ten_chinh}, vẫn giao dịch lại")
+            self.dung.wait(0.5)
+        except _Dung:
+            raise
+        except (LoiLua, OSError, LoiGiaoAccChinh, AttributeError, TypeError, ValueError) as loi:
+            self.in_log(f"{ten}: không chạy sát được ({loi}), vẫn giao dịch lại")
+
     def _thoat_game_pho_ban(self, game, ten):
         if not game:
             return
@@ -1191,6 +1249,7 @@ class GiaoAccChinhEngine:
                     self.in_log(f"{loi} — vẫn giao dịch (tự chạy lại gần {ten_chinh})")
             lan_loi = 0
             lan_diss = 0
+            self._da_f12_hien_khi_giao = False
             while cac_o:
                 self._kiem_tra_dung()
                 try:
@@ -1234,7 +1293,16 @@ class GiaoAccChinhEngine:
                                 except (LoiLua, OSError):
                                     pass
                             return False
-                        self.dung.wait(3)
+                        if la_loi_xa_acc_chinh(loi):
+                            # F12 ẩn người → GetPlayerFromList không thấy acc chính; hiện lại rồi chạy sát.
+                            if not getattr(self, "_da_f12_hien_khi_giao", False):
+                                self._bam_f12_hien_nguoi(game, ten)
+                                self._bam_f12_hien_nguoi(self.chinh, ten_chinh)
+                                self._da_f12_hien_khi_giao = True
+                                self.dung.wait(1)
+                            self._chay_lai_gan_acc_chinh(game, ten)
+                        else:
+                            self.dung.wait(3)
                         continue
                     sau = doc_tui(game.lua)
                     for o in lan_nay:

@@ -1,10 +1,11 @@
 import os
 import sys
 import unittest
+from unittest.mock import MagicMock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from an_nguoi_choi import nen_bam_f12  # noqa: E402
+from an_nguoi_choi import dang_bo_qua_f12, nen_bam_f12  # noqa: E402
 
 
 class TestAnNguoiChoi(unittest.TestCase):
@@ -25,3 +26,12 @@ class TestAnNguoiChoi(unittest.TestCase):
         self.assertEqual(toa, (15, 20))
         bam, toa, da, luc = nen_bam_f12(toa, 15, 20, da, 1.7, luc, nguong=0.4)
         self.assertTrue(bam)
+
+    def test_dang_giao_thi_bo_qua_f12(self):
+        luong = MagicMock()
+        luong.dang_tu_dang_nhap = lambda pid: pid == 99
+        game = MagicMock()
+        game.lua.pid = 99
+        self.assertTrue(dang_bo_qua_f12(luong, game))
+        game.lua.pid = 1
+        self.assertFalse(dang_bo_qua_f12(luong, game))

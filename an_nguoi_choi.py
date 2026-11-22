@@ -39,6 +39,21 @@ def bam_f12(hwnd):
     win32api.PostMessage(hwnd, win32con.WM_KEYUP, VK_F12, len)
 
 
+def dang_bo_qua_f12(luong, game):
+    """Đang đăng nhập / giao acc chính / VIP…: không F12 — ẩn người thì GetPlayerFromList không thấy để giao dịch."""
+    fn = getattr(luong, "dang_tu_dang_nhap", None)
+    if not callable(fn):
+        return False
+    try:
+        pid = game.lua.pid
+    except (AttributeError, OSError):
+        return False
+    try:
+        return bool(fn(pid))
+    except (TypeError, OSError):
+        return False
+
+
 def vong_an_nguoi_choi(luong):
     """Luồng phụ của mỗi cửa sổ game. Dừng khi luong.dung được set."""
     truoc = None
@@ -50,6 +65,10 @@ def vong_an_nguoi_choi(luong):
             break
         game = getattr(luong, "game", None)
         if game is None:
+            continue
+        if dang_bo_qua_f12(luong, game):
+            truoc = None
+            da_bam = False
             continue
         try:
             raw = game.lua.chay(MA_TOA_DO)

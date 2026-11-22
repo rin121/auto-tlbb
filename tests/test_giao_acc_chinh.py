@@ -261,6 +261,81 @@ class TestDangNhapLaiKhiDiss(unittest.TestCase):
         self.assertLess(src.index("đăng nhập lại rồi giao tiếp"), src.index("đã giao xong"))
 
 
+class TestChayLaiGanKhiGiaoLoi(unittest.TestCase):
+    def test_la_loi_xa_acc_chinh(self):
+        self.assertTrue(gac.la_loi_xa_acc_chinh(gac.LoiGiaoDich("cosato11 không thấy ThỏLèKhe ở gần")))
+        self.assertTrue(gac.la_loi_xa_acc_chinh(gac.LoiGiaoDich("ThỏLèKhe không nhận được lời mời giao dịch")))
+        self.assertTrue(gac.la_loi_xa_acc_chinh(gac.LoiGiaoDich("cosato11 và ThỏLèKhe không cùng map")))
+        self.assertFalse(gac.la_loi_xa_acc_chinh(gac.LoiGiaoDich("không giao dịch được Phiếu KNB (đã khóa?)")))
+
+    def test_vong_giao_chay_lai_gan_khi_xa(self):
+        import inspect
+        src = inspect.getsource(gac.GiaoAccChinhEngine._mot_truong_nhom)
+        self.assertIn("la_loi_xa_acc_chinh", src)
+        self.assertIn("_chay_lai_gan_acc_chinh", src)
+        i_thu = src.index("thử lại {lan_loi}")
+        self.assertLess(i_thu, src.index("_chay_lai_gan_acc_chinh", i_thu))
+
+    def test_chay_lai_gan_cung_map_thi_chay_toi_toa_do_acc_chinh(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.tk_chinh = {"nhan_vat": "ThỏLèKhe"}
+        logs, lenh = [], []
+        luong.in_log = logs.append
+        chinh = type("G", (), {})()
+        phu = type("G", (), {"lua": type("L", (), {"chay": lambda self, m: lenh.append(m)})()})()
+        luong.chinh = chinh
+        xa = {"con": True}
+
+        def doc(game):
+            if game is chinh:
+                return {"map": "Đại Lý", "x": 155, "y": 173}
+            if xa["con"]:
+                return {"map": "Đại Lý", "x": 140, "y": 160}
+            return {"map": "Đại Lý", "x": 155, "y": 173}
+
+        def cho(dieu, giay, buoc=0.5):
+            del giay, buoc
+            for _ in range(5):
+                if dieu():
+                    return True
+                xa["con"] = False
+            return True
+
+        luong._doc = doc
+        luong._cho = cho
+        luong._ve_dai_ly = lambda *_a: self.fail("cùng map không về thành")
+        luong._chay_toi = lambda *_a: self.fail("cùng map không chạy NPC cố định")
+        luong.dung = type("E", (), {"wait": lambda *a: None})()
+        # bat_dau=0; lần 1 xa (không AutoRun); lần 2 gần + t≥5 → AutoRun; t-bat_dau≥2 → xong
+        with patch.object(gac.time, "time", side_effect=[0.0, 0.0, 5.1, 5.1, 5.1, 5.1]):
+            luong._chay_lai_gan_acc_chinh(phu, "cosato11")
+        self.assertTrue(any("chạy lại gần ThỏLèKhe" in d for d in logs))
+        self.assertTrue(any("AutoRunToTarget(156, 173)" in m for m in lenh))
+
+    def test_loi_xa_thi_bam_f12_roi_chay_lai(self):
+        import inspect
+        src = inspect.getsource(gac.GiaoAccChinhEngine._mot_truong_nhom)
+        self.assertIn("_bam_f12_hien_nguoi", src)
+        self.assertIn("_da_f12_hien_khi_giao", src)
+
+    def test_chay_lai_gan_khac_map_thi_ve_dai_ly_roi_npc(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.tk_chinh = {"nhan_vat": "ThỏLèKhe"}
+        den = []
+        luong.in_log = lambda *_: None
+        chinh = object()
+        phu = object()
+        luong.chinh = chinh
+        luong._doc = lambda g: {"map": "Lạc Dương", "x": 1, "y": 1} if g is phu else {
+            "map": "Đại Lý", "x": 155, "y": 173}
+        luong._ve_dai_ly = lambda g, t: den.append(("ve", t))
+        luong._chay_toi = lambda g, t, xy: den.append(("chay", t, xy))
+        luong._chay_lai_gan_acc_chinh(phu, "cosato11")
+        self.assertEqual(den[0], ("ve", "cosato11"))
+        self.assertIn(("chay", "ThỏLèKhe", gac.NPC_TAN_THU[1]), den)
+        self.assertIn(("chay", "cosato11", gac.NPC_TAN_THU[1]), den)
+
+
 class TestTuBatDauKhiLoi(unittest.TestCase):
     def test_loi_khi_chua_xong_thi_bat_lai(self):
         self.assertTrue(gac.nen_bat_lai_sau_loi("Dừng: túi đầy", True, 0))
