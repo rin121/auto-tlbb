@@ -17,9 +17,9 @@ from pho_ban_pmp import cai_dat_pmp
 GIAY_CHO_DUNG_AUTO = 3
 SO_LAN_THU = 3
 GIAY_GIUA_HAI_LAN = 5
-# 16:00–16:50 và 23:00–23:50: bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính.
-# Hết phút 50 thì dừng, nhân vật chưa giao để mốc sau.
-CAC_GIO_GIAO_HANG_NGAY = ((16, 0), (23, 0))
+# 16:00–16:50 và 23:30–00:20: bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính.
+# Hết khung thì dừng, nhân vật chưa giao để mốc sau.
+CAC_GIO_GIAO_HANG_NGAY = ((16, 0), (23, 30))
 GIO_GIAO_HANG_NGAY = CAC_GIO_GIAO_HANG_NGAY[0]
 PHUT_KHUNG_GIAO = 50
 PHUT_CHO_VAO_PHO_BAN = 20
@@ -30,14 +30,24 @@ def _phut(bay_gio):
 
 
 def trong_khung_giao(bay_gio, gio=GIO_GIAO_HANG_NGAY, phut_khung=PHUT_KHUNG_GIAO):
-    """Khung [giờ bắt đầu, giờ bắt đầu + 50 phút). 16:00–16:50, 23:00–23:50."""
+    """Khung [giờ bắt đầu, giờ bắt đầu + 50 phút). 16:00–16:50, 23:30–00:20."""
     bat = gio[0] * 60 + gio[1]
-    return bat <= _phut(bay_gio) < bat + phut_khung
+    ket = bat + phut_khung
+    p = _phut(bay_gio)
+    if ket <= 24 * 60:
+        return bat <= p < ket
+    sang = ket - 24 * 60
+    return p >= bat or p < sang
 
 
 def het_khung_giao(bay_gio, gio=GIO_GIAO_HANG_NGAY, phut_khung=PHUT_KHUNG_GIAO):
     bat = gio[0] * 60 + gio[1]
-    return _phut(bay_gio) >= bat + phut_khung
+    ket = bat + phut_khung
+    p = _phut(bay_gio)
+    if ket <= 24 * 60:
+        return p >= ket
+    sang = ket - 24 * 60
+    return sang <= p < bat
 
 
 def den_gio_giao_hang_ngay(bay_gio, ngay_da_chay, gio=GIO_GIAO_HANG_NGAY):
@@ -57,6 +67,8 @@ def khoa_moc_giao(gio):
 
 
 def nhan_moc_giao(gio):
+    if gio[1]:
+        return f"{gio[0]}h{gio[1]:02d}"
     return f"{gio[0]}h"
 
 

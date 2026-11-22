@@ -73,12 +73,13 @@ import dang_ky_tai_khoan
 import proxy_mang
 import proxy_broker_ui
 from game_api import Game
-from giao_acc_chinh import (LuongGiaoAccChinh, cai_dat as cai_dat_giao_acc_chinh,
+from giao_acc_chinh import (LoiGiaoAccChinh, LuongGiaoAccChinh, cai_dat as cai_dat_giao_acc_chinh,
                             luu_cai_dat as luu_giao_acc_chinh, nen_bat_lai_sau_loi)
 from gop_acc_chinh import (LuongGopAccChinh, cai_dat as cai_dat_gop_acc_chinh,
                            luu_cai_dat as luu_gop_acc_chinh, parse_danh_sach)
 from rut_ngoc_tccn import (MANH_MOT_VIEN, SO_VIEN_TOI_DA, LuongRutNgoc, cai_dat as cai_dat_rut_ngoc,
-                           luu_cai_dat as luu_rut_ngoc, so_manh_can)
+                           dung_quy_doi_vien, liet_ke_tccn_cho_ui, luu_cai_dat as luu_rut_ngoc,
+                           mon_tu_hien_thi, so_manh_can, so_luong_muc_tieu)
 from nang_cap_vip import LuongNangCapVip
 from giai_captcha import (GIAY_RANH_GIAI_PHONG_OCR, LoiGiaiCaptcha, giai_phong_ocr_neu_ranh, kiem_tra_ocr_win7,
                           lam_nong_ocr)
@@ -3704,7 +3705,7 @@ class UngDung:
                               "(đồ khóa game không đưa được), không có đồ thì thoát game và sang acc tiếp (chế độ "
                               "tất cả acc). Túi acc chính còn dưới 5 ô trống thì cất vào Thiên Cơ Cẩm Nang / Thương khố. "
                               "Cả hai đầy thì dừng. Bấm Dừng rồi Bắt đầu đi tiếp nhân vật chưa xong (tiến trình theo ngày). "
-                              "16:00–16:50 và 23:00–23:50 mỗi ngày: tự bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính. "
+                              "16:00–16:50 và 23:30–00:20 mỗi ngày: tự bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính. "
                               "Hết phút 50 thì dừng, nhân vật chưa giao để khung sau.",
                   foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(row=6, column=0, columnspan=2,
                                                                                   sticky="w", pady=(6, 0))
@@ -3755,38 +3756,118 @@ class UngDung:
         khung = ttk.LabelFrame(tab, text="Rút ngọc từ Thiên Cơ Cẩm Nang", padding=8)
         khung.pack(fill="x", pady=(8, 0))
         ttk.Label(khung, text="Nhân vật (đang trong game)").grid(row=0, column=0, sticky="w", pady=1)
+        dong_nv = ttk.Frame(khung)
+        dong_nv.grid(row=0, column=1, sticky="w", padx=4, pady=1)
         self.bien_rn_nhan_vat = tk.StringVar(value=cd.get("nhan_vat") or "")
-        self.o_rn_nhan_vat = ttk.Combobox(khung, textvariable=self.bien_rn_nhan_vat, width=24,
+        self.o_rn_nhan_vat = ttk.Combobox(dong_nv, textvariable=self.bien_rn_nhan_vat, width=22,
                                           postcommand=self._nap_ds_nhan_vat_rut_ngoc)
-        self.o_rn_nhan_vat.grid(row=0, column=1, sticky="w", padx=4, pady=1)
-        ttk.Label(khung, text="Số ngọc muốn rút (viên)").grid(row=1, column=0, sticky="w", pady=1)
+        self.o_rn_nhan_vat.pack(side="left")
+        ttk.Button(dong_nv, text="Xóa", width=5, command=self._xoa_ten_nhan_vat_rut_ngoc).pack(side="left", padx=4)
+        dong_doc = ttk.Frame(khung)
+        dong_doc.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Button(dong_doc, text="Đọc Thiên Cơ", command=self._doc_danh_sach_tccn_rut_ngoc).pack(side="left")
+        self.nhan_rn_doc_tccn = ttk.Label(dong_doc, text="", foreground="gray")
+        self.nhan_rn_doc_tccn.pack(side="left", padx=8)
+        ttk.Label(khung, text="Món trong Thiên Cơ", anchor="nw").grid(row=2, column=0, sticky="nw", pady=(4, 1))
+        kh_mon = ttk.Frame(khung)
+        kh_mon.grid(row=2, column=1, sticky="nw", padx=4, pady=(4, 1))
+        self.bien_rn_mon = tk.StringVar(value=cd.get("mon_tccn") or "")
+        self.khung_rn_mon_radio = ttk.Frame(kh_mon)
+        self.khung_rn_mon_radio.pack(anchor="w", fill="x")
+        self._rn_mon_radio_nut = []
+        self.nhan_rn_loai_so = ttk.Label(khung, text="Số ngọc / viên (×500 mảnh)")
+        self.nhan_rn_loai_so.grid(row=3, column=0, sticky="w", pady=1)
         dong_so = ttk.Frame(khung)
-        dong_so.grid(row=1, column=1, sticky="w", padx=4, pady=1)
+        dong_so.grid(row=3, column=1, sticky="w", padx=4, pady=1)
         self.bien_rn_so_vien = tk.StringVar(value=str(cd.get("so_vien") or 1))
         ttk.Spinbox(dong_so, from_=1, to=SO_VIEN_TOI_DA, width=8, textvariable=self.bien_rn_so_vien).pack(side="left")
         self.nhan_rn_quy_doi = ttk.Label(dong_so, text="", foreground="gray")
         self.nhan_rn_quy_doi.pack(side="left", padx=6)
+        ttk.Label(dong_so, text="Mỗi lần rút TCCN: 250", foreground="gray").pack(side="left", padx=(12, 0))
         self.bien_rn_so_vien.trace_add("write", lambda *_: self._cap_nhat_quy_doi_rut_ngoc())
+        self.bien_rn_mon.trace_add("write", lambda *_: self._cap_nhat_quy_doi_rut_ngoc())
         self._cap_nhat_quy_doi_rut_ngoc()
         dong = ttk.Frame(khung)
-        dong.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        dong.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.nut_rut_ngoc = ttk.Button(dong, text="Bắt đầu", command=self.bat_tat_rut_ngoc)
         self.nut_rut_ngoc.pack(side="left")
         self.nhan_rut_ngoc = ttk.Label(dong, text="")
         self.nhan_rut_ngoc.pack(side="left", padx=8)
-        ttk.Label(khung, text=f"Nhân vật đang trong game rút Mảnh Ngọc từ Thiên Cơ Cẩm Nang về túi, {MANH_MOT_VIEN} mảnh "
-                              "= 1 viên (mỗi lần tối đa 250 mảnh, cách 3 giây như Gộp đồ). Túi hết chỗ thì về Đại Lý, "
-                              "mở Thương khố ở NPC Tân Thủ cất các ô Mảnh Ngọc (túi không có Mảnh Ngọc thì cất mọi ô), "
-                              "rồi rút tiếp. Thiên Cơ hết Mảnh Ngọc hoặc Thương khố cũng đầy thì dừng. Trong lúc rút, "
-                              "auto của nhân vật đó tạm nghỉ.",
+        ttk.Label(khung, text="Chọn nhân vật → «Đọc Thiên Cơ» → chọn radio món cần rút. "
+                              f"Mỗi lần bấm rút luôn nhập 250 vào Thiên Cơ (cách 3 giây như Gộp đồ). "
+                              f"Mảnh/bảo thạch: nhập số viên ({MANH_MOT_VIEN} mảnh = 1 viên); lớn hơn tồn vẫn rút hết. "
+                              "Túi đầy thì cất Thương khố (NPC Tân Thủ) rồi rút tiếp.",
                   foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=3, column=0, columnspan=2, sticky="w", pady=(6, 0))
+            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self._luong_doc_tccn_rut_ngoc = None
 
     def _ten_nhan_vat_online(self):
         return sorted({luong.ten for luong in self.cac_luong.values() if getattr(luong, "ten", None)})
 
     def _nap_ds_nhan_vat_rut_ngoc(self):
         self.o_rn_nhan_vat.configure(values=self._ten_nhan_vat_online())
+
+    def _xoa_ten_nhan_vat_rut_ngoc(self):
+        self.bien_rn_nhan_vat.set("")
+        luu_rut_ngoc(nhan_vat="")
+        self.nhan_rn_doc_tccn.configure(text="")
+
+    def _ve_radio_mon_tccn(self, ds):
+        for nut in self._rn_mon_radio_nut:
+            nut.destroy()
+        self._rn_mon_radio_nut = []
+        chon = self.bien_rn_mon.get().strip()
+        hop = False
+        for hien in ds:
+            rb = ttk.Radiobutton(self.khung_rn_mon_radio, text=hien, value=hien, variable=self.bien_rn_mon)
+            rb.pack(anchor="w")
+            self._rn_mon_radio_nut.append(rb)
+            if hien == chon:
+                hop = True
+        if ds and not hop:
+            self.bien_rn_mon.set(ds[0])
+        elif not ds:
+            self.bien_rn_mon.set("")
+
+    def _doc_danh_sach_tccn_rut_ngoc(self):
+        if self._luong_doc_tccn_rut_ngoc and self._luong_doc_tccn_rut_ngoc.is_alive():
+            return
+        self._nap_ds_nhan_vat_rut_ngoc()
+        ten = unicodedata.normalize("NFC", self.bien_rn_nhan_vat.get().strip())
+        if not ten:
+            messagebox.showinfo("Rút ngọc", "Chọn nhân vật đang trong game trước")
+            return
+        luong_nv = self._luong_nhan_vat_theo_ten(ten)
+        if luong_nv is None:
+            messagebox.showinfo("Rút ngọc", f"Không thấy {ten} trong game")
+            return
+        self.nhan_rn_doc_tccn.configure(text="Đang đọc Thiên Cơ...")
+
+        def chay():
+            try:
+                ds = liet_ke_tccn_cho_ui(luong_nv.game)
+            except LoiGiaoAccChinh as loi:
+                self.root.after(0, lambda: self._ket_qua_doc_tccn([], f"Lỗi: {loi}"))
+                return
+            except (LoiLua, OSError) as loi:
+                self.root.after(0, lambda: self._ket_qua_doc_tccn([], f"Lỗi game: {loi}"))
+                return
+            self.root.after(0, lambda: self._ket_qua_doc_tccn(ds, None))
+
+        self._luong_doc_tccn_rut_ngoc = threading.Thread(target=chay, daemon=True)
+        self._luong_doc_tccn_rut_ngoc.start()
+
+    def _ket_qua_doc_tccn(self, ds, loi):
+        self._luong_doc_tccn_rut_ngoc = None
+        if loi:
+            self.in_log(f"[Rút ngọc] {loi}")
+            self.nhan_rn_doc_tccn.configure(text=loi)
+            self._ve_radio_mon_tccn([])
+            return
+        self._ve_radio_mon_tccn(ds)
+        self.nhan_rn_doc_tccn.configure(text=f"{len(ds)} loại" if ds else "Thiên Cơ trống")
+        if ds:
+            luu_rut_ngoc(mon_tccn=self.bien_rn_mon.get().strip())
 
     def _so_vien_rut_ngoc(self):
         try:
@@ -3796,7 +3877,13 @@ class UngDung:
 
     def _cap_nhat_quy_doi_rut_ngoc(self):
         so_vien = self._so_vien_rut_ngoc()
-        self.nhan_rn_quy_doi.configure(text=f"= {so_manh_can(so_vien)} mảnh" if so_vien > 0 else "")
+        mon = mon_tu_hien_thi(self.bien_rn_mon.get())
+        if dung_quy_doi_vien(mon):
+            self.nhan_rn_loai_so.configure(text="Số ngọc / viên (×500 mảnh)")
+            self.nhan_rn_quy_doi.configure(text=f"= {so_manh_can(so_vien)} mảnh" if so_vien > 0 else "")
+        else:
+            self.nhan_rn_loai_so.configure(text="Số lượng món")
+            self.nhan_rn_quy_doi.configure(text=f"(mục tiêu {so_vien} trong túi)" if so_vien > 0 else "")
 
     def _luong_nhan_vat_theo_ten(self, ten):
         khoa = chuan_hoa(ten)
@@ -3811,12 +3898,16 @@ class UngDung:
             self.in_log("[Rút ngọc] Dừng theo yêu cầu")
             return
         ten = unicodedata.normalize("NFC", self.bien_rn_nhan_vat.get().strip())
+        mon = self.bien_rn_mon.get().strip()
         so_vien = self._so_vien_rut_ngoc()
         if not ten:
             messagebox.showinfo(tieu_de, "Chọn nhân vật đang trong game")
             return
+        if not mon:
+            messagebox.showinfo(tieu_de, "Chọn món (bấm «Đọc Thiên Cơ» rồi chọn radio)")
+            return
         if not 0 < so_vien <= SO_VIEN_TOI_DA:
-            messagebox.showinfo(tieu_de, f"Nhập số ngọc muốn rút (1 – {SO_VIEN_TOI_DA} viên)")
+            messagebox.showinfo(tieu_de, f"Nhập số lượng hợp lệ (1 – {SO_VIEN_TOI_DA})")
             return
         luong_nv = self._luong_nhan_vat_theo_ten(ten)
         if luong_nv is None:
@@ -3827,8 +3918,8 @@ class UngDung:
             messagebox.showinfo(tieu_de, "Đang giao / gộp đồ hoặc xoay vòng đang điều khiển nhân vật này, "
                                          "chờ xong hoặc dừng trước")
             return
-        luu_rut_ngoc(nhan_vat=ten, so_vien=so_vien)
-        self.luong_rut_ngoc = LuongRutNgoc(self.hang_doi, luong_nv.game, ten, so_vien)
+        luu_rut_ngoc(nhan_vat=ten, so_vien=so_vien, mon_tccn=mon)
+        self.luong_rut_ngoc = LuongRutNgoc(self.hang_doi, luong_nv.game, ten, mon, so_vien)
         self.luong_rut_ngoc.start()
         self.nut_rut_ngoc.configure(text="Dừng")
 
@@ -6616,10 +6707,13 @@ class UngDung:
         return nhan_moc_giao(getattr(self, "_moc_lich", None) or (16, 0))
 
     def _dung_giao_het_khung(self, hom, moc):
-        """Hết 16:50 hoặc 23:50: dừng giao dịch cho acc chính, không giao nốt nhân vật còn lại."""
+        """Hết khung 50 phút: dừng giao dịch cho acc chính, không giao nốt nhân vật còn lại."""
         ket = moc[0] * 60 + moc[1] + 50
+        h, phut = divmod(ket, 60)
+        if h >= 24:
+            h -= 24
         self.in_log(f"[{nhan_moc_giao(moc)}] Hết khung {moc[0]:02d}:{moc[1]:02d}–"
-                    f"{ket // 60:02d}:{ket % 60:02d}, dừng giao dịch")
+                    f"{h:02d}:{phut:02d}, dừng giao dịch")
         if self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive():
             self.luong_giao_acc_chinh.dung.set()
         if self.luong_giao_dich_ngay and self.luong_giao_dich_ngay.is_alive():
@@ -6667,7 +6761,7 @@ class UngDung:
         return True
 
     def _lich_giao_hang_ngay(self):
-        """16:00 và 23:00: Giao dịch ngay, thành công thì bật Giao dịch cho acc chính. Mỗi mốc một lần."""
+        """16:00 và 23:30: Giao dịch ngay, thành công thì bật Giao dịch cho acc chính. Mỗi mốc một lần."""
         bay_gio = datetime.now()
         hom = bay_gio.date().isoformat()
         chung = cau_hinh.chung()
@@ -6902,7 +6996,11 @@ class UngDung:
         for bien, khoa in ((self.bien_moi_nhom, "bat_moi_nhom"), (self.bien_moi_nhan_vat_auto, "bat_moi_nhan_vat_auto")):
             if bien.get() != chung[khoa]:
                 bien.set(chung[khoa])
-        if self.root.focus_get() is not self.chon_truong_nhom and self.bien_truong_nhom.get() != chung["truong_nhom"]:
+        try:
+            focus = self.root.focus_get()
+        except KeyError:
+            focus = None
+        if focus is not self.chon_truong_nhom and self.bien_truong_nhom.get() != chung["truong_nhom"]:
             self.bien_truong_nhom.set(chung["truong_nhom"])
         for ve_lai in self.cac_ve_lai_ds:
             ve_lai()

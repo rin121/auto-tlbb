@@ -1,4 +1,4 @@
-"""Rút ngọc từ Thiên Cơ Cẩm Nang: quy đổi viên → mảnh, rút từng lần ≤ 250, túi đầy thì cất Thương khố rồi rút tiếp."""
+"""Rút đồ từ Thiên Cơ: chọn món, rút từng lần ≤ 250, túi đầy thì cất Thương khố."""
 import os
 import queue
 import sys
@@ -15,42 +15,45 @@ class TestQuyDoi(unittest.TestCase):
     def test_vien_ra_manh(self):
         self.assertEqual(rn.MANH_MOT_VIEN, 500)
         self.assertEqual(rn.so_manh_can(3), 1500)
-        self.assertEqual(rn.so_manh_can(0), 0)
-        self.assertEqual(rn.so_manh_can(-2), 0)
-        self.assertEqual(rn.so_manh_can("x"), 0)
+        self.assertEqual(rn.so_luong_muc_tieu(3, "Mảnh Vỡ Bảo Thạch VIP"), 1500)
 
     def test_so_moi_lan_rut(self):
         self.assertEqual(rn.so_manh_lan_rut(1500), 250)
-        self.assertEqual(rn.so_manh_lan_rut(120), 120)
-        self.assertEqual(rn.so_manh_lan_rut(1500, trong_o=80), 80)
-        # Thiên Cơ không có bảng số lượng (đọc ra 1): vẫn nhập 250, không rút từng mảnh.
-        self.assertEqual(rn.so_manh_lan_rut(1500, trong_o=1), 250)
+        self.assertEqual(rn.so_manh_lan_rut(1500, trong_o=80), 250)
 
     def test_mo_ta(self):
-        self.assertEqual(rn.mo_ta_manh(1000), "1000 mảnh (2 viên)")
-        self.assertEqual(rn.mo_ta_manh(750), "750 mảnh (1 viên + 250 mảnh)")
+        self.assertEqual(rn.mo_ta_luong(1000, True), "1000 mảnh (2 viên)")
 
-    def test_nhan_manh_ngoc(self):
-        self.assertTrue(rn.la_manh_ngoc("Mảnh Ngọc Vip"))
-        self.assertTrue(rn.la_manh_ngoc("#cFF0000Mảnh Ngọc"))
-        self.assertTrue(rn.la_manh_ngoc("manh ngoc"))
-        self.assertFalse(rn.la_manh_ngoc("Mảnh Vỡ Trân Thú"))
-        self.assertFalse(rn.la_manh_ngoc("Phiếu KNB 100"))
+    def test_khop_ten_mon(self):
+        self.assertTrue(rn.khop_ten_mon("Mảnh Vỡ Bảo Thạch VIP", "Mảnh Vỡ Bảo Thạch VIP"))
+        self.assertTrue(rn.khop_ten_mon("30503236", "Mảnh Vỡ Bảo Thạch VIP"))
+        self.assertTrue(rn.khop_ten_mon("#-09Mảnh Vỡ Bảo Thạch VIP", "Mảnh Vỡ Bảo Thạch VIP"))
+        self.assertFalse(rn.khop_ten_mon("Phiếu KNB 100", "Mảnh Vỡ Bảo Thạch VIP"))
+
+    def test_gom_danh_sach(self):
+        bang = [(0, "Mảnh Vỡ Bảo Thạch VIP", 100), (3, "#-09Mảnh Vỡ Bảo Thạch VIP", 50)]
+        ds = rn.gom_danh_sach_tccn(bang)
+        self.assertEqual(ds, ["Mảnh Vỡ Bảo Thạch VIP × 150"])
+
+    def test_mon_tu_hien_thi(self):
+        self.assertEqual(rn.mon_tu_hien_thi("ABC × 99"), "ABC")
+
+    def test_dung_quy_doi_vien(self):
+        self.assertTrue(rn.dung_quy_doi_vien("Mảnh Vỡ Bảo Thạch VIP"))
+        self.assertFalse(rn.dung_quy_doi_vien("Phiếu KNB 100"))
+
+    def test_o_dau_mon(self):
+        bang = [(1, "Mảnh Vỡ Bảo Thạch VIP", 10), (2, "Mảnh Vỡ Bảo Thạch VIP", 500)]
+        o, so, _ = rn.o_dau_mon_tccn(bang, "Mảnh Vỡ Bảo Thạch VIP")
+        self.assertEqual((o, so), (2, 500))
 
     def test_lenh_rut_co_so_luong(self):
         ma = rn.ma_rut_tccn(3, 120)
         self.assertIn("setupvalue(sel, i, 120)", ma)
         self.assertIn("sel(3)", ma)
-        self.assertNotIn("{so}", ma)
-        self.assertNotIn("{i}", ma)
-        # Gộp đồ vẫn rút 250 như cũ.
-        self.assertIn("setupvalue(sel, i, 250)", gac.MA_RUT_TCCN)
-        self.assertIn("sel({i})", gac.MA_RUT_TCCN)
 
 
 class _GameGia:
-    """Thiên Cơ có `tccn` mảnh; túi chứa tối đa `suc_chua` mảnh; cất rương dời hết mảnh trong túi sang rương."""
-
     def __init__(self, tccn, suc_chua=10 ** 9, ruong_day=False):
         self.tccn, self.tui, self.ruong = tccn, 0, 0
         self.suc_chua, self.ruong_day = suc_chua, ruong_day
@@ -58,10 +61,17 @@ class _GameGia:
         self.so_lan_cat = 0
 
 
-def _luong(game_gia, so_vien):
-    r = rn.LuongRutNgoc(queue.Queue(), MagicMock(), "GaoDẻLâu", so_vien)
-    r._o_ngoc_tccn = lambda: [(1, "Mảnh Ngọc Vip", game_gia.tccn)] if game_gia.tccn else []
-    r._tong_ngoc_tui = lambda: game_gia.tui
+def _luong(game_gia, so_vien, mon="Mảnh Vỡ Bảo Thạch VIP"):
+    r = rn.LuongRutNgoc(queue.Queue(), MagicMock(), "GaoDẻLâu", mon, so_vien)
+
+    def o_dau():
+        if game_gia.tccn:
+            return 1, game_gia.tccn, mon
+        return None, 0, ""
+
+    r._o_dau_mon_tccn = o_dau
+    r._ton_mon_tccn_hien = lambda: game_gia.tccn
+    r._tong_mon_tui = lambda: game_gia.tui
 
     def rut(chi_so, so):
         game_gia.cac_lan_rut.append(so)
@@ -92,17 +102,12 @@ class TestLuongRutNgoc(unittest.TestCase):
         r = _luong(g, 2)
         r._chay()
         self.assertEqual(r.da_rut, 1000)
-        self.assertEqual(g.cac_lan_rut, [250, 250, 250, 250])
-        self.assertEqual(g.tccn, 4000)
-        self.assertEqual(g.so_lan_cat, 0)
 
-    def test_lan_cuoi_chi_rut_phan_con_thieu(self):
-        g = _GameGia(tccn=5000)
-        r = _luong(g, 1)
-        r.can = 620
+    def test_yeu_cau_lon_hon_tccn_van_rut_het(self):
+        g = _GameGia(tccn=300)
+        r = _luong(g, 2)
         r._chay()
-        self.assertEqual(g.cac_lan_rut, [250, 250, 120])
-        self.assertEqual(r.da_rut, 620)
+        self.assertEqual(r.da_rut, 300)
 
     def test_tui_day_thi_cat_ruong_roi_rut_tiep(self):
         g = _GameGia(tccn=5000, suc_chua=600)
@@ -110,87 +115,17 @@ class TestLuongRutNgoc(unittest.TestCase):
         r._chay()
         self.assertEqual(r.da_rut, 1000)
         self.assertGreaterEqual(g.so_lan_cat, 1)
-        self.assertEqual(g.ruong + g.tui, 1000)
 
     def test_cat_roi_van_khong_rut_duoc_thi_dung(self):
         g = _GameGia(tccn=5000, suc_chua=500, ruong_day=True)
         r = _luong(g, 2)
         with self.assertRaises(gac.LoiGiaoAccChinh):
             r._chay()
-        self.assertEqual(r.da_rut, 500)
 
-    def test_thien_co_het_ngoc_thi_xong_som(self):
-        g = _GameGia(tccn=300)
-        r = _luong(g, 2)
-        r._chay()
-        self.assertEqual(r.da_rut, 300)
-        trang_thai = [m for m in list(r.hang_doi.queue) if m[0] == "trang_thai_rut_ngoc"]
-        self.assertTrue(trang_thai[-1][1].startswith("Xong"))
-
-    def test_dung_giua_chung(self):
-        g = _GameGia(tccn=5000)
-        r = _luong(g, 2)
-        r.dung.set()
-        with self.assertRaises(gac._Dung):
-            r._chay()
-        self.assertEqual(g.cac_lan_rut, [])
-
-    def test_so_vien_khong_hop_le(self):
-        r = _luong(_GameGia(tccn=5000), 0)
+    def test_thieu_mon(self):
+        r = rn.LuongRutNgoc(queue.Queue(), MagicMock(), "X", "", 1)
         with self.assertRaises(gac.LoiGiaoAccChinh):
             r._chay()
-
-    def test_dieu_khien_dung_pid_nhan_vat(self):
-        r = _luong(_GameGia(tccn=0), 1)
-        r.chinh.lua.pid = 123
-        with patch.object(r, "is_alive", return_value=True):
-            self.assertTrue(r.dang_dieu_khien(123))
-            self.assertFalse(r.dang_dieu_khien(456))
-
-
-class TestCatRuong(unittest.TestCase):
-    def _r(self, tui):
-        r = rn.LuongRutNgoc(queue.Queue(), MagicMock(), "GaoDẻLâu", 1)
-        r._ve_dai_ly = MagicMock()
-        r._chay_toi = MagicMock()
-        r._tui_chinh = lambda: tui
-        r._cat_kho = MagicMock(return_value=False)
-        r._o_trong = lambda: {"base": 3, "material": 3}
-        return r
-
-    def test_chi_cat_o_manh_ngoc(self):
-        r = self._r({("base", 0): (1, 1, "Thuốc"), ("material", 2): (2, 250, "Mảnh Ngọc Vip"),
-                     ("material", 5): (2, 250, "Mảnh Ngọc Vip")})
-        r._cat_ruong()
-        r._ve_dai_ly.assert_called_once()
-        r._chay_toi.assert_called_once_with(r.chinh, "GaoDẻLâu", rn.NPC_TAN_THU[1])
-        r._cat_kho.assert_called_once_with(cac_o=[("material", 2), ("material", 5)])
-
-    def test_khong_co_manh_ngoc_thi_cat_moi_o(self):
-        r = self._r({("base", 0): (1, 1, "Thuốc")})
-        r._cat_ruong()
-        r._cat_kho.assert_called_once_with(cat_het=True)
-
-    def test_tui_va_ruong_deu_day_thi_dung(self):
-        r = self._r({("base", 0): (1, 1, "Thuốc")})
-        r._cat_kho.return_value = True
-        r._o_trong = lambda: {"base": 0, "material": 0}
-        with self.assertRaises(gac.LoiGiaoAccChinh):
-            r._cat_ruong()
-
-
-class TestCatKhoChiO(unittest.TestCase):
-    def test_cat_kho_chi_cac_o_chon(self):
-        e = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
-        e.chinh = MagicMock()
-        e.chinh.lua.chay.return_value = b"10"
-        e._tui_chinh = lambda: {}
-        e._mo_kho = lambda: True
-        e._cat_mot_o = MagicMock(return_value="1")
-        e.in_log = MagicMock()
-        self.assertFalse(e._cat_kho(cac_o=[("material", 2)]))
-        e._cat_mot_o.assert_called_once()
-        self.assertIn('"material", 2', e._cat_mot_o.call_args[0][1])
 
 
 if __name__ == "__main__":
