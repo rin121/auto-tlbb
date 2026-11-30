@@ -29,9 +29,10 @@ from thu_muc import THU_MUC_APP
 CAC_TUI = ("base", "material")
 SO_O_GIAO_DICH = 5
 KHOANG_CACH_GIAO_DICH = 3
-GIAY_CHAY_TOI = 40
-GIAY_GUI_LAI_VI_TRI = 3
+GIAY_CHAY_TOI = 35
+GIAY_GUI_LAI_VI_TRI = 2
 GIAY_CHO = 6
+GIAY_CHO_DOC_VI_TRI = 8
 SO_LAN_GIAO_DICH_TOI_DA = 20
 
 MA_TUI = ('local s = "" for _, t in ipairs({' + ",".join(f'"{t}"' for t in CAC_TUI) + '}) do '
@@ -149,6 +150,17 @@ def o_do_moi(lua, anh_truoc):
     return sorted(cac_o)
 
 
+def cung_map_giao_dich(a, b):
+    """Hai nhân vật cùng map để giao dịch (chuẩn hóa tên; hai bên Đại Lý vẫn coi là một)."""
+    if not a or not b:
+        return False
+    ma, mb = (a.get("map") or "").strip(), (b.get("map") or "").strip()
+    if chuan_hoa(ma) == chuan_hoa(mb):
+        return True
+    from pho_ban_pmp import la_dai_ly
+    return la_dai_ly(ma) and la_dai_ly(mb)
+
+
 class GiaoDich:
     """Một đội viên (dua) chuyển đồ cho trưởng nhóm (nhan); dua / nhan là Game, ten_nhan là tên nhân vật nhận."""
 
@@ -171,13 +183,25 @@ class GiaoDich:
 
     def _khoang_cach(self):
         a, b = self.dua.thong_tin(), self.nhan.thong_tin()
-        if not (a and b) or a["map"] != b["map"]:
+        if not (a and b) or not cung_map_giao_dich(a, b):
             return None, b
         return math.hypot(a["x"] - b["x"], a["y"] - b["y"]), b
 
     def _lai_gan(self):
-        kc, b = self._khoang_cach()
+        het = time.time() + GIAY_CHO_DOC_VI_TRI
+        kc, b = None, None
+        while time.time() < het:
+            if self.nen_dung():
+                raise LoiGiaoDich("đã dừng")
+            kc, b = self._khoang_cach()
+            if kc is not None:
+                break
+            time.sleep(0.25)
         if kc is None:
+            a, b2 = self.dua.thong_tin(), self.nhan.thong_tin()
+            if not (a and b2):
+                raise LoiGiaoDich(
+                    f"{self.ten_dua} hoặc {self.ten_nhan} chưa đọc được vị trí trong game")
             raise LoiGiaoDich(f"{self.ten_dua} và {self.ten_nhan} không cùng map")
         if kc <= KHOANG_CACH_GIAO_DICH:
             return

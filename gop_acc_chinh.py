@@ -17,7 +17,7 @@ from lua_game import LoiLua
 KHOA_CAI_DAT = "gop_acc_chinh"
 # loai_tru tạm không dùng: không loại vật phẩm theo tên.
 MAC_DINH = {"tai_khoan": "", "mat_khau": "", "nhan_vat": "", "loai_tru": "",
-            "danh_sach": "", "tien_trinh": {}}
+            "danh_sach": "", "tien_trinh": {}, "xoay_vong_sau_gop": False}
 # Luồng gộp đang chạy — xoay vòng giữ hwnd, không logout chéo.
 _luong_gop_hien_tai = None
 

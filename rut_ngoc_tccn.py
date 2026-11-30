@@ -25,6 +25,9 @@ MA_BAO_THACH_VIP = 30503236
 MA_MON_TCCN_BIET = {MA_BAO_THACH_VIP: "Mảnh Vỡ Bảo Thạch VIP"}
 LAN_CHO_TUI = 24
 GIAY_CHO_TUI = 0.15
+# Thiên Cơ / liệt kê sau nhiều lần rút 250 thường > 3s; treo tạm thì thử lại thay vì dừng hẳn.
+GIAY_CHO_LUA_TCCN = 12
+SO_LAN_THU_LOI_GAME = 4
 
 
 def cai_dat():
@@ -193,16 +196,19 @@ class _DocTccn(GiaoAccChinhEngine):
         self.dung = threading.Event()
         self.tk_chinh = {}
 
+    def _lua(self, ma_lua):
+        return self.chinh.lua.chay(ma_lua, giay_cho=GIAY_CHO_LUA_TCCN)
+
     def doc_bang_tccn(self):
         for lan in range(4):
             if lan:
                 self.dung.wait(0.8)
                 try:
-                    self.chinh.lua.chay(MA_DONG_CUA_SO)
+                    self._lua(MA_DONG_CUA_SO)
                 except (LoiLua, OSError):
                     pass
-                if self.chinh.lua.chay(MA_TCCN_DANG_MO) != b"true":
-                    self.chinh.lua.chay(MA_MO_TCCN)
+                if self._lua(MA_TCCN_DANG_MO) != b"true":
+                    self._lua(MA_MO_TCCN)
                     self.dung.wait(0.8)
             if not self._mo_tccn(self.chinh):
                 continue
@@ -284,8 +290,11 @@ class LuongRutNgoc(threading.Thread, GiaoAccChinhEngine):
             sau = self._tong_mon_tui()
         return sau
 
+    def _lua_tccn(self, ma_lua):
+        return self.chinh.lua.chay(ma_lua, giay_cho=GIAY_CHO_LUA_TCCN)
+
     def _rut_mot_lan(self, chi_so, so):
-        kq = self.chinh.lua.chay(ma_rut_tccn(chi_so, so))
+        kq = self._lua_tccn(ma_rut_tccn(chi_so, so))
         if kq in (b"dong", b"khong"):
             raise LoiGiaoAccChinh(f"Thiên Cơ Cẩm Nang không rút được ({kq.decode()})")
 
@@ -329,17 +338,28 @@ class LuongRutNgoc(threading.Thread, GiaoAccChinhEngine):
         so = so_manh_lan_rut(con_lai, trong_o)
         truoc = self._tong_mon_tui()
         ton_truoc = self._ton_mon_tccn_hien()
-        self._rut_mot_lan(chi_so, so)
+        try:
+            self._rut_mot_lan(chi_so, so)
+        except (LoiLua, OSError) as loi:
+            self.in_log(f"{ten_vat}: lệnh rút Thiên Cơ lỗi ({loi}), thử lại sau khi chờ")
+            self.dung.wait(GIAY_GIUA_RUT_TCCN)
+            raise
         lan_cho = lan_khong_doi = 0
         sau = truoc
         while lan_cho < 30:
             self._kiem_tra_dung()
             self.dung.wait(GIAY_GIUA_RUT_TCCN)
-            sau = self._cho_tong_tang(truoc)
-            ton_sau = self._ton_mon_tccn_hien()
-            quyet = ket_luan_rut(truoc, sau, ton_truoc, ton_sau)
-            if quyet == "xong":
+            try:
+                sau = self._cho_tong_tang(truoc)
+            except (LoiLua, OSError) as loi:
+                lan_cho += 1
+                self.in_log(f"{self.ten}: đọc túi lỗi ({loi}), chờ ({lan_cho})")
+                continue
+            if sau > truoc:
                 break
+            # Chỉ mở Thiên Cơ lại khi cần phân biệt lag vs rút trượt — không liệt kê mỗi 3 giây.
+            ton_sau = ton_truoc if lan_cho < 2 else self._ton_mon_tccn_hien()
+            quyet = ket_luan_rut(truoc, sau, ton_truoc, ton_sau)
             lan_cho += 1
             if quyet == "cho":
                 lan_khong_doi = 0
@@ -370,6 +390,7 @@ class LuongRutNgoc(threading.Thread, GiaoAccChinhEngine):
         yeu_cau = (f"{self.so_nhap} viên" if self.theo_vien else f"{self.so_nhap} món")
         self.in_log(f"{ten}: rút «{mon}» — mục tiêu {yeu_cau} ({self.can} trong túi sau cộng dồn)")
         vua_cat = False
+        loi_lien_tiep = 0
         while self.da_rut < self.can:
             self._kiem_tra_dung()
             muc = yeu_cau if self.theo_vien else f"{self.can}"
@@ -377,7 +398,22 @@ class LuongRutNgoc(threading.Thread, GiaoAccChinhEngine):
             if not vua_cat and max(self._o_trong().values()) == 0:
                 self._cat_ruong()
                 vua_cat = True
-            ok, vua_cat = self._rut_mot_dot(self.can - self.da_rut, vua_cat)
+            try:
+                ok, vua_cat = self._rut_mot_dot(self.can - self.da_rut, vua_cat)
+            except (LoiLua, OSError) as loi:
+                loi_lien_tiep += 1
+                if loi_lien_tiep >= SO_LAN_THU_LOI_GAME:
+                    raise
+                self.in_log(f"{ten}: lỗi game ({loi}), chờ {GIAY_GIUA_RUT_TCCN}s rồi rút tiếp "
+                            f"({loi_lien_tiep}/{SO_LAN_THU_LOI_GAME}) — đã rút "
+                            f"{mo_ta_luong(self.da_rut, self.theo_vien)}")
+                self.dung.wait(GIAY_GIUA_RUT_TCCN)
+                try:
+                    self._lua_tccn(MA_DONG_CUA_SO)
+                except (LoiLua, OSError):
+                    pass
+                continue
+            loi_lien_tiep = 0
             if not ok:
                 self.in_log(f"{ten}: Thiên Cơ hết «{mon}»")
                 break

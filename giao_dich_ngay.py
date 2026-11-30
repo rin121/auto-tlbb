@@ -17,12 +17,66 @@ from pho_ban_pmp import cai_dat_pmp
 GIAY_CHO_DUNG_AUTO = 3
 SO_LAN_THU = 3
 GIAY_GIUA_HAI_LAN = 5
-# 16:00–16:50 và 23:30–00:20: bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính.
-# Hết khung thì dừng, nhân vật chưa giao để mốc sau.
-CAC_GIO_GIAO_HANG_NGAY = ((16, 0), (23, 30))
-GIO_GIAO_HANG_NGAY = CAC_GIO_GIAO_HANG_NGAY[0]
+# Mỗi mốc: khung 50 phút — bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính.
+# Giờ đọc từ cau_hinh.json (tab Giao acc chính); mặc định 16:00 và 00:00.
 PHUT_KHUNG_GIAO = 50
 PHUT_CHO_VAO_PHO_BAN = 20
+KHOA_MOC_GIAO_1 = "gac_moc_giao_1"
+KHOA_MOC_GIAO_2 = "gac_moc_giao_2"
+MAC_DINH_MOC_GIAO = ((16, 0), (0, 0))
+CAC_GIO_GIAO_HANG_NGAY = MAC_DINH_MOC_GIAO
+GIO_GIAO_HANG_NGAY = MAC_DINH_MOC_GIAO[0]
+
+
+def parse_gio_chu(chu):
+    """'16:00', '16', '0:00' → (giờ, phút) hoặc None."""
+    chu = (chu or "").strip().replace(".", ":")
+    if not chu:
+        return None
+    if ":" not in chu:
+        try:
+            h = int(chu)
+        except ValueError:
+            return None
+        return (h, 0) if 0 <= h < 24 else None
+    phan = chu.split(":", 1)
+    if len(phan) != 2:
+        return None
+    try:
+        h, m = int(phan[0]), int(phan[1])
+    except ValueError:
+        return None
+    if not (0 <= h < 24 and 0 <= m < 60):
+        return None
+    return h, m
+
+
+def chuoi_gio(gio):
+    return f"{gio[0]:02d}:{gio[1]:02d}"
+
+
+def cac_gio_giao_hang_ngay(chung=None):
+    """Hai mốc lịch giao hàng ngày (giờ, phút) từ cấu hình chung."""
+    if chung is None:
+        chung = cau_hinh.chung()
+    out = []
+    for k, mac in ((KHOA_MOC_GIAO_1, MAC_DINH_MOC_GIAO[0]), (KHOA_MOC_GIAO_2, MAC_DINH_MOC_GIAO[1])):
+        parsed = parse_gio_chu(chung.get(k))
+        out.append(parsed if parsed is not None else mac)
+    return tuple(out)
+
+
+def mo_ta_khung_giao(chung=None, phut_khung=PHUT_KHUNG_GIAO):
+    """Ví dụ: «16:00–16:50 và 00:00–00:50»."""
+    cac = []
+    for gio in cac_gio_giao_hang_ngay(chung):
+        bat = gio[0] * 60 + gio[1]
+        ket = bat + phut_khung
+        h2, m2 = divmod(ket, 60)
+        if h2 >= 24:
+            h2 -= 24
+        cac.append(f"{gio[0]:02d}:{gio[1]:02d}–{h2:02d}:{m2:02d}")
+    return " và ".join(cac)
 
 
 def _phut(bay_gio):
@@ -63,7 +117,10 @@ def het_gio_cho_pho_ban(bay_gio, gio=GIO_GIAO_HANG_NGAY, phut_cho=PHUT_CHO_VAO_P
 
 
 def khoa_moc_giao(gio):
-    return f"ngay_giao_{gio[0]:02d}h"
+    h, m = gio
+    if m:
+        return f"ngay_giao_{h:02d}h{m:02d}"
+    return f"ngay_giao_{h:02d}h"
 
 
 def nhan_moc_giao(gio):
@@ -72,21 +129,33 @@ def nhan_moc_giao(gio):
     return f"{gio[0]}h"
 
 
-def cac_moc_den_gio(bay_gio, da_chay):
+def cac_moc_den_gio(bay_gio, da_chay, cac_moc=None):
     """Các mốc đã tới giờ và hôm nay chưa chạy. da_chay: {(giờ, phút): 'YYYY-MM-DD'}."""
-    return [gio for gio in CAC_GIO_GIAO_HANG_NGAY if den_gio_giao_hang_ngay(bay_gio, da_chay.get(gio, ""), gio)]
+    if cac_moc is None:
+        cac_moc = cac_gio_giao_hang_ngay()
+    return [gio for gio in cac_moc if den_gio_giao_hang_ngay(bay_gio, da_chay.get(gio, ""), gio)]
 
 
-def chon_moc_giao(bay_gio, da_chay, moc_dang_cho=None, buoc=None):
+def _moc_sau_trong_ngay(truoc, sau, cac_moc):
+    """Mốc «sau» theo thứ tự Mốc 1 → Mốc 2 (không so tuple giờ: 0:00 < 16:00)."""
+    try:
+        return cac_moc.index(sau) > cac_moc.index(truoc)
+    except ValueError:
+        return sau > truoc
+
+
+def chon_moc_giao(bay_gio, da_chay, moc_dang_cho=None, buoc=None, cac_moc=None):
     """Mốc sẽ chạy, và các mốc sớm hơn cần đánh dấu bỏ qua.
 
     Chuỗi đang dở (đã bấm Giao dịch ngay) thì chạy nốt mốc đó.
     Chưa bấm mà đã tới mốc sau thì bỏ mốc trước, chỉ chạy mốc mới nhất.
     """
-    due = cac_moc_den_gio(bay_gio, da_chay)
+    if cac_moc is None:
+        cac_moc = cac_gio_giao_hang_ngay()
+    due = cac_moc_den_gio(bay_gio, da_chay, cac_moc)
     if moc_dang_cho is not None and buoc:
         return moc_dang_cho, []
-    if moc_dang_cho is not None and not any(gio > moc_dang_cho for gio in due):
+    if moc_dang_cho is not None and not any(_moc_sau_trong_ngay(moc_dang_cho, gio, cac_moc) for gio in due):
         return moc_dang_cho, []
     if not due:
         return None, []

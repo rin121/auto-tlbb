@@ -700,6 +700,15 @@ class TestLuuCaiDat(unittest.TestCase):
             luu = mock_ch.dat_chung.call_args[0][0]["gop_acc_chinh"]
             self.assertEqual(luu["tai_khoan"], "acc1")
             self.assertEqual(luu["danh_sach"], "a, b, c")
+            self.assertFalse(luu["xoay_vong_sau_gop"])
+
+    def test_xoay_vong_sau_gop_luu(self):
+        from unittest.mock import patch
+        with patch("gop_acc_chinh.cau_hinh") as mock_ch:
+            mock_ch.chung.return_value = {}
+            gop.luu_cai_dat(xoay_vong_sau_gop=True)
+            luu = mock_ch.dat_chung.call_args[0][0]["gop_acc_chinh"]
+            self.assertTrue(luu["xoay_vong_sau_gop"])
 
 
 class TestLuongGopAccChinh(unittest.TestCase):

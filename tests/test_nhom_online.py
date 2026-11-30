@@ -228,6 +228,38 @@ class TestDungGiuaRoundThiDiTiepDungNhom(unittest.TestCase):
         self.assertEqual([tv.tk for tv in choi], ["anhzero60", "anhzero61", "anhzero57"])
 
 
+class TestTiepTucDangRoundSauGiao16h(unittest.TestCase):
+    """Sau dừng XV (vd. 16h) chỉ còn nhân vật round khác online — vẫn tiếp tục đúng nhóm dang_round đã lưu."""
+
+    DS = [{"ten_dang_nhap": f"cosato{i}"} for i in (14, 15, 16, 25)]
+
+    def test_uu_tien_dang_round_khong_theo_online_sai_round(self):
+        ds = self.DS
+        hang_cho = [list(ds), list(ds), list(ds)]
+        tt = {
+            "so_nhom": 5,
+            "hang_cho": hang_cho,
+            "r_dang": 0,
+            "dang_round": {"r": 0, "thanh_vien": ["cosato14", "cosato15", "cosato16"]},
+            "thu_lai": {},
+        }
+        with patch.object(xv, "cac_tai_khoan_dang_tich", return_value=list(ds)):
+            luong = xv.LuongXoayVong(queue.Queue(), 3, False, False, True, True)
+        online = MagicMock(return_value=(1, [ds[3]]))
+        with patch.object(xv.cau_hinh, "dat_chung", lambda d: None), \
+                patch.object(xv, "so_nguoi_mot_nhom", return_value=3), \
+                patch.object(xv, "da_xong_hom_nay", return_value=False), \
+                patch.object(xv, "doc_xv_tien_trinh", return_value=tt), \
+                patch.object(xv, "chon_round_online", online), \
+                patch.object(luong, "_ten_dang_online", return_value=["cosato255"]), \
+                patch.object(luong, "_neu_qua_ngay", return_value=True):
+            luong._mot_luot(xv.date.today())
+        online.assert_not_called()
+        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[0]][:3],
+                         ["cosato14", "cosato15", "cosato16"])
+        self.assertEqual(luong._xv_so_nhom, 5)
+
+
 class TestTuNhom1KhongGiuNhomOnline(unittest.TestCase):
     """XV-20: qua 0h / Làm mới danh sách / Chạy lại từ đầu thì đi từ nhóm 1 round 1, không giữ nhóm đang online."""
 

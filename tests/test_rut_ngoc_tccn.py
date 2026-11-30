@@ -127,6 +127,25 @@ class TestLuongRutNgoc(unittest.TestCase):
         with self.assertRaises(gac.LoiGiaoAccChinh):
             r._chay()
 
+    def test_loi_game_thu_lai_roi_rut_tiep(self):
+        """Treo tạm sau vài lần rút: thử lại, giữ tiến trình đã rút."""
+        g = _GameGia(tccn=10_000)
+        r = _luong(g, 10)
+        goi = {"n": 0}
+
+        def rut_dot(con, vua_cat):
+            goi["n"] += 1
+            if goi["n"] == 3:
+                from lua_game import LoiLua
+                raise LoiLua("Game không phản hồi (đang loading hoặc bị treo?)")
+            return r.__class__._rut_mot_dot(r, con, vua_cat)
+
+        r._rut_mot_dot = rut_dot
+        with patch.object(rn, "SO_LAN_THU_LOI_GAME", 5):
+            r._chay()
+        self.assertEqual(r.da_rut, 5000)
+        self.assertGreaterEqual(goi["n"], 11)
+
 
 if __name__ == "__main__":
     unittest.main()

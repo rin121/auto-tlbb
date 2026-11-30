@@ -204,6 +204,56 @@ class TestChayToiNpcTanThu(unittest.TestCase):
         self.assertNotIn(("base", 12, 111), bo)
 
 
+class TestChuanBiGiaoGan(unittest.TestCase):
+    def test_khong_keo_acc_chinh_chay_npc(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.tk_chinh = {"nhan_vat": "GaoDẻLâu"}
+        luong.in_log = lambda *_: None
+        luong.dung = type("E", (), {"wait": lambda *_: None})()
+        luong._kiem_tra_dung = lambda: None
+        lenh_chinh = []
+        chinh_lua = type("L", (), {"chay": lambda *a: lenh_chinh.append(a)})()
+        phu_lua = type("L", (), {"chay": lambda *a: None})()
+        luong.chinh = type("G", (), {"lua": chinh_lua})()
+        game = type("G", (), {"lua": phu_lua})()
+        dl = {"x": 160, "y": 166, "map": "Đại Lý"}
+        lac = {"x": 50, "y": 50, "map": "Lạc Dương"}
+        with patch.object(luong, "_doc", side_effect=[dl, lac, dl, lac] * 5), \
+                patch.object(luong, "_ve_dai_ly") as ve, \
+                patch.object(luong, "_chay_sat_xy") as sat, \
+                patch.object(luong, "_cho_san_sang_giao"), \
+                patch.object(gac, "la_dai_ly", lambda m: m == "Đại Lý"):
+            luong._chuan_bi_giao_gan(game, "GaoCáMặp")
+        ve.assert_called()
+        sat.assert_not_called()
+        self.assertEqual(lenh_chinh, [])
+
+    def test_cung_map_giao_dich_hai_ben_dai_ly(self):
+        from giao_dich import cung_map_giao_dich
+        a = {"map": "Đại Lý", "x": 1, "y": 2}
+        b = {"map": "đại lý", "x": 3, "y": 4}
+        self.assertTrue(cung_map_giao_dich(a, b))
+
+    def test_cung_dai_ly_thi_chay_sat(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.tk_chinh = {"nhan_vat": "GaoDẻLâu"}
+        luong.in_log = lambda *_: None
+        luong.dung = type("E", (), {"wait": lambda *_: None})()
+        luong._kiem_tra_dung = lambda: None
+        luong._cho = lambda *a, **k: True
+        luong.chinh = type("G", (), {})()
+        game = type("G", (), {})()
+        dl1 = {"x": 160, "y": 166, "map": "Đại Lý"}
+        dl2 = {"x": 165, "y": 170, "map": "Đại Lý"}
+        sat = []
+        with patch.object(luong, "_doc", side_effect=[dl1, dl2, dl1, dl2]), \
+                patch.object(luong, "_chay_sat_xy", side_effect=lambda *a: sat.append(a)), \
+                patch.object(luong, "_cho_san_sang_giao"):
+            luong._chuan_bi_giao_gan(game, "GaoCáMặp")
+        self.assertEqual(len(sat), 1)
+        self.assertEqual(sat[0][2:], (160, 166))
+
+
 class TestDangNhapLaiKhiDiss(unittest.TestCase):
     def _luong(self):
         luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
@@ -279,38 +329,18 @@ class TestChayLaiGanKhiGiaoLoi(unittest.TestCase):
     def test_chay_lai_gan_cung_map_thi_chay_toi_toa_do_acc_chinh(self):
         luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
         luong.tk_chinh = {"nhan_vat": "ThỏLèKhe"}
-        logs, lenh = [], []
+        logs, sat = [], []
         luong.in_log = logs.append
+        luong.dung = type("E", (), {"is_set": lambda self: False})()
+        luong._kiem_tra_dung = lambda: None
         chinh = type("G", (), {})()
-        phu = type("G", (), {"lua": type("L", (), {"chay": lambda self, m: lenh.append(m)})()})()
+        phu = type("G", (), {})()
         luong.chinh = chinh
-        xa = {"con": True}
-
-        def doc(game):
-            if game is chinh:
-                return {"map": "Đại Lý", "x": 155, "y": 173}
-            if xa["con"]:
-                return {"map": "Đại Lý", "x": 140, "y": 160}
-            return {"map": "Đại Lý", "x": 155, "y": 173}
-
-        def cho(dieu, giay, buoc=0.5):
-            del giay, buoc
-            for _ in range(5):
-                if dieu():
-                    return True
-                xa["con"] = False
-            return True
-
-        luong._doc = doc
-        luong._cho = cho
-        luong._ve_dai_ly = lambda *_a: self.fail("cùng map không về thành")
-        luong._chay_toi = lambda *_a: self.fail("cùng map không chạy NPC cố định")
-        luong.dung = type("E", (), {"wait": lambda *a: None})()
-        # bat_dau=0; lần 1 xa (không AutoRun); lần 2 gần + t≥5 → AutoRun; t-bat_dau≥2 → xong
-        with patch.object(gac.time, "time", side_effect=[0.0, 0.0, 5.1, 5.1, 5.1, 5.1]):
-            luong._chay_lai_gan_acc_chinh(phu, "cosato11")
+        luong._chuan_bi_giao_gan = lambda g, t: sat.append((t, 155, 173))
+        luong._cho_san_sang_giao = lambda *a, **k: None
+        luong._chay_lai_gan_acc_chinh(phu, "cosato11")
         self.assertTrue(any("chạy lại gần ThỏLèKhe" in d for d in logs))
-        self.assertTrue(any("AutoRunToTarget(156, 173)" in m for m in lenh))
+        self.assertEqual(sat, [("cosato11", 155, 173)])
 
     def test_loi_xa_thi_bam_f12_roi_chay_lai(self):
         import inspect
@@ -318,22 +348,26 @@ class TestChayLaiGanKhiGiaoLoi(unittest.TestCase):
         self.assertIn("_bam_f12_hien_nguoi", src)
         self.assertIn("_da_f12_hien_khi_giao", src)
 
-    def test_chay_lai_gan_khac_map_thi_ve_dai_ly_roi_npc(self):
+    def test_chay_lai_gan_khac_map_chi_ve_dai_ly_acc_phu(self):
         luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
         luong.tk_chinh = {"nhan_vat": "ThỏLèKhe"}
         den = []
         luong.in_log = lambda *_: None
+        luong.dung = type("E", (), {"wait": lambda *_: None})()
+        luong._kiem_tra_dung = lambda: None
         chinh = object()
         phu = object()
         luong.chinh = chinh
         luong._doc = lambda g: {"map": "Lạc Dương", "x": 1, "y": 1} if g is phu else {
             "map": "Đại Lý", "x": 155, "y": 173}
-        luong._ve_dai_ly = lambda g, t: den.append(("ve", t))
-        luong._chay_toi = lambda g, t, xy: den.append(("chay", t, xy))
-        luong._chay_lai_gan_acc_chinh(phu, "cosato11")
+        luong._ve_dai_ly = lambda g, t, giay=None: den.append(("ve", t))
+        luong._chay_sat_xy = lambda *a: den.append(("sat", a[1]))
+        luong._chay_toi = lambda g, t, xy: den.append(("chay_npc", t))
+        luong._cho_san_sang_giao = lambda *a: None
+        with patch.object(gac, "la_dai_ly", lambda m: m == "Đại Lý"):
+            luong._chuan_bi_giao_gan(phu, "cosato11")
         self.assertEqual(den[0], ("ve", "cosato11"))
-        self.assertIn(("chay", "ThỏLèKhe", gac.NPC_TAN_THU[1]), den)
-        self.assertIn(("chay", "cosato11", gac.NPC_TAN_THU[1]), den)
+        self.assertFalse(any(x[0] == "chay_npc" and x[1] == "ThỏLèKhe" for x in den))
 
 
 class TestTuBatDauKhiLoi(unittest.TestCase):
@@ -358,6 +392,62 @@ class TestTuBatDauKhiLoi(unittest.TestCase):
         luong.dung = type("E", (), {"is_set": lambda self: True})()
         luong._danh_dau_chay_lai_neu_chua_xong()
         self.assertFalse(luong.chay_lai_khi_loi)
+
+
+class TestTimHwndVaoAccChinh(unittest.TestCase):
+    def test_uu_tien_dang_nhap_con_chay(self):
+        luong = gac.LuongGiaoAccChinh.__new__(gac.LuongGiaoAccChinh)
+        luong.tk_chinh = {"ten_dang_nhap": "kduy121", "nhan_vat": "GaoDẻLâu"}
+        with patch.object(luong, "_hwnd_acc_chinh_dung_nhan_vat", return_value=None), \
+                patch.object(gac, "tim_hwnd_theo_nhan_vat", return_value=None), \
+                patch.object(gac, "tim_hwnd_cua_tai_khoan", return_value=None), \
+                patch.object(gac, "hwnd_dang_dang_nhap", return_value=77), \
+                patch.object(luong, "_hwnd_dll_san", side_effect=lambda h: h):
+            self.assertEqual(luong._tim_hwnd_vao_acc_chinh(), 77)
+
+
+class TestNhanAccDangOnline(unittest.TestCase):
+    """Acc chính / nguồn đã trong game — nhận theo tên NV khi Lua không có tai_khoan."""
+
+    def test_acc_chinh_tim_theo_ten_nhan_vat(self):
+        luong = gac.LuongGiaoAccChinh.__new__(gac.LuongGiaoAccChinh)
+        luong.tk_chinh = {"ten_dang_nhap": "kduy121", "nhan_vat": "GaoDẻLâu"}
+        with patch.object(gac, "tim_hwnd_theo_nhan_vat", return_value=99) as tim_ten, \
+                patch.object(gac, "tim_game_cua_tai_khoan", return_value=None):
+            self.assertEqual(luong._hwnd_acc_chinh_dung_nhan_vat(), 99)
+            tim_ten.assert_called_once_with("GaoDẻLâu", gan_tk="kduy121")
+
+    def test_acc_chinh_fall_back_tai_khoan_lua(self):
+        luong = gac.LuongGiaoAccChinh.__new__(gac.LuongGiaoAccChinh)
+        luong.tk_chinh = {"ten_dang_nhap": "kduy121", "nhan_vat": "GaoDẻLâu"}
+        with patch.object(gac, "tim_hwnd_theo_nhan_vat", return_value=None), \
+                patch.object(gac, "tim_game_cua_tai_khoan", return_value=7), \
+                patch.object(gac, "Game") as GameCls:
+            GameCls.return_value.thong_tin.return_value = {
+                "ten": "GaoDẻLâu", "tai_khoan": "kduy121"}
+            self.assertEqual(luong._hwnd_acc_chinh_dung_nhan_vat(), 7)
+
+    def test_chon_game_truong_uu_tien_nhan_vat_dang_online(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.chinh = type("G", (), {"lua": type("L", (), {"hwnd": 1})()})()
+        luong.hwnd_truong = None
+        luong.ten_giu_online = set()
+        luong.tk_giu_online = set()
+        luong.tk_da_thoat = set()
+        luong.pid_dieu_khien = set()
+        luong.dung = type("D", (), {"is_set": lambda self: False})()
+        luong.in_log = lambda *_: None
+        luong._kiem_tra_dung = lambda: None
+        with patch.object(gac, "tim_hwnd_theo_nhan_vat", return_value=55), \
+                patch.object(gac, "tim_game_cua_tai_khoan") as tim_tk, \
+                patch.object(gac, "tim_cua_so_game", return_value=[]), \
+                patch.object(luong, "_hwnd_dll_san", side_effect=lambda h: h), \
+                patch.object(luong, "_thoat_cac_client"), \
+                patch.object(luong, "_cac_hwnd_giu", return_value=set()), \
+                patch.object(luong, "_hwnd_giu_xoay_vong", return_value=set()):
+            hwnd = luong._chon_game_truong({"ten_dang_nhap": "kduy122"}, "GaoCáMặp")
+        self.assertEqual(hwnd, 55)
+        tim_tk.assert_not_called()
 
 
 class TestThoatAccChinh(unittest.TestCase):

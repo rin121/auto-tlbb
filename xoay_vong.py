@@ -35,9 +35,9 @@ import so_tui_do
 from auto_chuyen_sinh import chuan_hoa
 from cua_so_game import tim_cua_so_game, tim_hwnd_chinh_game_pid
 from chien_dau import KY_NANG_VE_THANH, ma_dung_ky_nang_theo_dinh_nghia
-from dang_nhap import (LoiDangNhap, LoiSaiRuleNhanVat, LuongDangNhap, _gan_pid_dang_nhap, cho_cua_so, con_chay,
-                       giu_client, man_hinh_hien_tai, mo_game, tai_khoan_cua_pid, tat_game, trong_cua_so,
-                       thoat_ve_chon_may_chu)
+from dang_nhap import (LoiDangNhap, LoiSaiRuleNhanVat, LuongDangNhap, _gan_pid_dang_nhap, cho_cua_so, co_nhan_vat,
+                       con_chay, ds_ten_nhan_vat, giu_client, man_hinh_hien_tai, mo_game, tai_khoan_cua_pid, tat_game,
+                       trong_cua_so, thoat_ve_chon_may_chu)
 from game_api import Game
 from giao_dich import (GIAY_GUI_LAI_VI_TRI, KHOANG_CACH_GIAO_DICH, GiaoDich, LoiGiaoDich, anh_tui_goc, doc_tui,
                        o_do_moi)
@@ -316,7 +316,7 @@ def doc_xv_tien_trinh(ds, che_do_test, chi_sat_tinh, so_round):
         except (KeyError, TypeError, ValueError):
             r_dang = None
     return {"so_nhom": int(tt.get("so_nhom") or 0), "hang_cho": hang_cho, "r_dang": r_dang,
-            "thu_lai": dict(tt.get("thu_lai") or {})}
+            "dang_round": dang_round, "thu_lai": dict(tt.get("thu_lai") or {})}
 
 
 def chon_round_online(ds, ten_online, so_round, da_xong=None, ten_cua=None):
@@ -554,7 +554,44 @@ class LuongVaoNhanVat(LuongDangNhap):
             self.in_log(f"Đã vào game nhân vật {tt['ten']}, bỏ qua đăng nhập")
             return
         man = man_hinh_hien_tai(game.lua)
-        if tt or man in ("vao_game", ""):
+        ten_khoa = chuan_hoa(self.tai_khoan["nhan_vat"])
+        ten_td = ten_trong_tieu_de(hwnd)
+        if ten_td and chuan_hoa(ten_td) == ten_khoa:
+            self.in_log(f"Đã vào game nhân vật {ten_td} (tiêu đề), bỏ qua đăng nhập")
+            return
+        man_dang_nhap = {"", "chon_may_chu", "dang_nhap", "chon_nhan_vat", "ma_kiem_tra", "thong_bao", "su_kien"}
+        if cua_toi and man in man_dang_nhap:
+            if man == "chon_nhan_vat":
+                cac_ten = ds_ten_nhan_vat(game.lua)
+                if cac_ten and not co_nhan_vat(self.tai_khoan["nhan_vat"], cac_ten):
+                    self.in_log("Game đang ở màn chọn nhân vật của tài khoản khác, quay lại đăng nhập")
+                    game.lua.chay(trong_cua_so("LoginSelectRole", "SelectRole_Return()"))
+                    het_han = time.time() + 15
+                    while time.time() < het_han and man_hinh_hien_tai(game.lua) == "chon_nhan_vat":
+                        time.sleep(0.5)
+        elif man == "vao_game":
+            if cua_toi:
+                het = time.time() + 12
+                while time.time() < het:
+                    tt = game.thong_tin()
+                    if tt and chuan_hoa(tt["ten"]) == ten_khoa:
+                        self.in_log(f"Đã vào game nhân vật {tt['ten']}, bỏ qua đăng nhập")
+                        return
+                    ten_td = ten_trong_tieu_de(hwnd)
+                    if ten_td and chuan_hoa(ten_td) == ten_khoa:
+                        self.in_log(f"Đã vào game nhân vật {ten_td} (tiêu đề), bỏ qua đăng nhập")
+                        return
+                    time.sleep(0.4)
+                tt = game.thong_tin()
+                ten_td = ten_trong_tieu_de(hwnd)
+                if (tt and chuan_hoa(tt.get("ten") or "") == ten_khoa) or (
+                        ten_td and chuan_hoa(ten_td) == ten_khoa):
+                    self.in_log(f"Đã vào game nhân vật {ten}, bỏ qua đăng nhập")
+                    return
+            if not cua_toi or not (
+                    tt and chuan_hoa(tt.get("ten") or "") == ten_khoa):
+                self.ve_chon_may_chu(game)
+        elif tt:
             self.ve_chon_may_chu(game)
         elif man == "chon_nhan_vat" and not cua_toi:
             # Client dùng lại còn ở màn chọn nhân vật của tài khoản khác: phải về đăng nhập, kẻo đọc nhầm danh sách.
@@ -959,26 +996,48 @@ class LuongXoayVong(threading.Thread):
             so_nhom = 0
             self._xv_thu_lai = {}
         hop_le = [tk for tk in ds if tk["ten_dang_nhap"].lower() not in self.tk_sai_rule]
+        dang_saved = tt.get("dang_round") if tt else None
         if self.tu_nhom_1:
             self.tu_nhom_1 = False
             r_on, tk_on = None, []
+        elif dang_saved and dang_saved.get("thanh_vien"):
+            try:
+                r_saved = int(dang_saved["r"])
+            except (KeyError, TypeError, ValueError):
+                r_saved = None
+            ds_map = _map_tk_theo_ten(hop_le)
+            tk_saved = [ds_map[t.lower()] for t in dang_saved["thanh_vien"]
+                        if t and (t or "").lower() in ds_map]
+            if r_saved is not None and 0 <= r_saved < so_round and tk_saved:
+                r_on, tk_on = r_saved, tk_saved[:n_mot_nhom]
+                self.in_log(f"Tiếp tục nhóm dở đã lưu (round {r_on + 1}): "
+                            f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)} "
+                            f"— không theo nhân vật online lệch round")
+            else:
+                r_on, tk_on = chon_round_online(hop_le, self._ten_dang_online(), so_round)
         else:
             r_on, tk_on = chon_round_online(hop_le, self._ten_dang_online(), so_round)
         if tk_on:
             tk_on = tk_on[:n_mot_nhom]
-            if r_luu is not None and r_luu > r_on:
+            tiep_nhom_da_luu = bool(dang_saved and dang_saved.get("thanh_vien") and r_on == r_luu)
+            if not tiep_nhom_da_luu and r_luu is not None and r_luu > r_on:
                 khoa_on = {chuan_hoa(t) for t in self._ten_dang_online() if t}
                 tk_luu = [tk for tk in hop_le
                           if chuan_hoa(ten_round(tk["ten_dang_nhap"], r_luu)) in khoa_on
                           and not da_xong_hom_nay(ten_round(tk["ten_dang_nhap"], r_luu))]
                 if len(tk_luu) >= len(tk_on):
                     r_on, tk_on = r_luu, tk_luu[:n_mot_nhom]
+                    tiep_nhom_da_luu = True
             dua_len_dau_hang(hang_cho[r_on], tk_on)
-            if r_on != r_dau:
+            if tiep_nhom_da_luu:
+                giu_so_nhom = so_nhom > 0
+            elif r_on != r_dau:
                 giu_so_nhom = False
             r_dau = r_on
-            self.in_log(f"Nhóm đang trong game còn lượt: {', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)}"
-                        f" (round {r_on + 1}) — đi tiếp, không đăng xuất / đăng nhập lại")
+            if not (dang_saved and tiep_nhom_da_luu):
+                self.in_log(f"Nhóm đang trong game còn lượt: "
+                            f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)}"
+                            f" (round {r_on + 1}) — đi tiếp, không đăng xuất / đăng nhập lại")
         self._xv_ds_map = _map_tk_theo_ten(ds)
         self._xv_hang_cho = hang_cho
         self._xv_so_nhom = so_nhom

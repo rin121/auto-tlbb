@@ -20,7 +20,8 @@ Cách chạy: bấm đúp chay_auto.bat, hoặc
   (mat_ket_noi.py).
 - Tab "Tạo nhân vật": bấm Tạo nhân vật trong game thì auto tự nhập mã kiểm tra (tao_nhan_vat.py).
 - Tab "Tiện ích": vứt rác (vut_rac.py), auto duyệt popup hỏi xác nhận (tu_duyet.py),
-  tự mua và dùng Thiên Linh Đan / Càn Khôn Hồ khi hết hiệu ứng (tu_dung_vat_pham.py), auto chat Thế giới
+  tự mua và dùng Thiên Linh Đan / Càn Khôn Hồ khi hết hiệu ứng (tu_dung_vat_pham.py),
+  tự dùng Phiếu KNB trong túi (tu_dung_phieu_knb.py), auto chat Thế giới
   (chat_the_gioi.py), auto click F1-F10 (auto_click.py, cài riêng nhân vật đang chọn).
 - Tab "Chiến đấu": tự đánh quái, cài riêng cho nhân vật đang chọn (chien_dau.py).
 - Tab "Phó bản": tự về Đại Lý và đi Phiêu Miễu Phong một mình hoặc tổ đội (đội trưởng dẫn các đội viên trong auto),
@@ -106,8 +107,9 @@ from su_kien_ac_tac import (HUB_CUA_MAP as HUB_CUA_MAP_AC_TAC, MO_TA as MO_TA_AC
                             nguoi_nhan_khung, phut_khung, ten_map_chuan, ve_thanh_neu_o_map_ac_tac)
 import gauto_ac_tac
 from giao_dich import anh_tui_goc
-from giao_dich_ngay import (CAC_GIO_GIAO_HANG_NGAY, LuongGiaoDichNgay, chon_moc_giao, het_khung_giao,
-                            het_gio_cho_pho_ban, khoa_moc_giao, nhan_moc_giao)
+from giao_dich_ngay import (KHOA_MOC_GIAO_1, KHOA_MOC_GIAO_2, LuongGiaoDichNgay, cac_gio_giao_hang_ngay,
+                            chon_moc_giao, chuoi_gio, het_khung_giao, het_gio_cho_pho_ban, khoa_moc_giao,
+                            mo_ta_khung_giao, nhan_moc_giao, parse_gio_chu)
 from moi_nhom import SO_NGUOI_TOI_DA, doc_nhom, doc_xung_quanh, xu_ly_nhom
 from nhat_do import NhatDo
 from nang_cap_nhan_vat import LuongNangCapOnline
@@ -117,6 +119,8 @@ from xoay_vong import (SO_NGUOI_CHO_PHEP_GOP_SONG_SONG, SO_NGUOI_MOT_NHOM_TOI_DA
                        xoa_xv_tien_trinh)
 from tao_nhan_vat import dang_hoi_ma_kiem_tra, giai_ma_kiem_tra
 from tu_dung_vat_pham import TuDungCanKhonHo, TuDungX2
+from tu_dung_phieu_knb import (CHE_DO_F, CHE_DO_TUI, LuongDungPhieuKNB, cai_dat as cai_dat_dung_phieu_knb,
+                               ds_hien_thi_ui, liet_ke_phieu, luu_cai_dat as luu_dung_phieu_knb)
 from tang_cap import GIAY_GIUA_MOI_LAN as GIAY_GIUA_MOI_LAN_TANG_CAP, thu_tang_cap
 from tu_duyet import LoiTuDuyet, TuDuyet
 from tran_thu import TuXuatChien
@@ -1912,6 +1916,9 @@ class UngDung:
         self.luong_giao_acc_chinh = None
         self.luong_gop_acc_chinh = None
         self.luong_rut_ngoc = None
+        self.luong_dung_phieu_knb = None
+        self._pknb_bien = {}
+        self._pknb_gom = {}
         self.luong_nang_cap_vip = None
         self.vip_chon = {}
         self._vip_hang = []
@@ -3690,9 +3697,19 @@ class UngDung:
         ttk.Checkbutton(khung, text="Tất cả acc phó bản (mọi tài khoản XV theo thứ tự bảng;\n"
                                     "một nhân vật/acc; không có NV thì bỏ qua; không đồ thì thoát sang acc sau)",
                         variable=self.bien_gac_tat_ca_pb).grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        xv_chung = cau_hinh.chung()
+        moc_mac = cac_gio_giao_hang_ngay(xv_chung)
+        self.bien_gac_moc_1 = tk.StringVar(value=xv_chung.get(KHOA_MOC_GIAO_1) or chuoi_gio(moc_mac[0]))
+        self.bien_gac_moc_2 = tk.StringVar(value=xv_chung.get(KHOA_MOC_GIAO_2) or chuoi_gio(moc_mac[1]))
+        khung_moc = ttk.Frame(khung)
+        khung_moc.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(khung_moc, text="Mốc 1 — tự Giao dịch ngay, xong bật Giao acc chính (HH:MM):").pack(side="left")
+        ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_1, width=6).pack(side="left", padx=(4, 12))
+        ttk.Label(khung_moc, text="Mốc 2:").pack(side="left")
+        ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_2, width=6).pack(side="left", padx=(4, 0))
         self._gan_tu_dong_luu_giao_acc_chinh()
         dong = ttk.Frame(khung)
-        dong.grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        dong.grid(row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.nut_giao_acc_chinh = ttk.Button(dong, text="Bắt đầu", command=self.bat_tat_giao_acc_chinh)
         self.nut_giao_acc_chinh.pack(side="left")
         ttk.Button(dong, text="Làm lại từ đầu", command=self.dat_lai_giao_acc_chinh).pack(side="left", padx=4)
@@ -3705,9 +3722,10 @@ class UngDung:
                               "(đồ khóa game không đưa được), không có đồ thì thoát game và sang acc tiếp (chế độ "
                               "tất cả acc). Túi acc chính còn dưới 5 ô trống thì cất vào Thiên Cơ Cẩm Nang / Thương khố. "
                               "Cả hai đầy thì dừng. Bấm Dừng rồi Bắt đầu đi tiếp nhân vật chưa xong (tiến trình theo ngày). "
-                              "16:00–16:50 và 23:30–00:20 mỗi ngày: tự bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính. "
-                              "Hết phút 50 thì dừng, nhân vật chưa giao để khung sau.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(row=6, column=0, columnspan=2,
+                              f"Mỗi ngày trong khung {mo_ta_khung_giao(xv_chung)} (50 phút/mốc, chỉnh ở ô Mốc 1–2 bên trên): "
+                              "tự bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính. "
+                              "Hết khung thì dừng, nhân vật chưa giao để mốc sau.",
+                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(row=7, column=0, columnspan=2,
                                                                                   sticky="w", pady=(6, 0))
 
         cd_gop = cai_dat_gop_acc_chinh()
@@ -3733,9 +3751,15 @@ class UngDung:
         self.o_gop_danh_sach.pack(side="left", fill="both", expand=True)
         thanh_cuon.config(command=self.o_gop_danh_sach.yview)
         self.o_gop_danh_sach.insert("1.0", cd_gop.get("danh_sach") or "")
+        self.bien_gop_xv_sau = tk.BooleanVar(value=bool(cd_gop.get("xoay_vong_sau_gop")))
+        ttk.Checkbutton(
+            khung_gop,
+            text="Giao dịch xong thì tiếp tục xoay vòng Phó Bản",
+            variable=self.bien_gop_xv_sau,
+        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self._gan_tu_dong_luu_gop_acc_chinh()
         dong_gop = ttk.Frame(khung_gop)
-        dong_gop.grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        dong_gop.grid(row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.nut_gop_acc_chinh = ttk.Button(dong_gop, text="Bắt đầu", command=self.bat_tat_gop_acc_chinh)
         self.nut_gop_acc_chinh.pack(side="left")
         ttk.Button(dong_gop, text="Làm lại từ đầu", command=self.dat_lai_gop_acc_chinh).pack(side="left", padx=4)
@@ -3744,11 +3768,14 @@ class UngDung:
         ttk.Label(khung_gop, text="Gom đồ từ các acc nguồn về acc nhận. Mỗi acc nguồn về Đại Lý, mở Thiên Cơ Cẩm Nang "
                                   "(nhập 250, mỗi lần rút cách 3 giây) và Thương khố (cách 1 giây), rút hết đồ "
                                   "(kể cả Mảnh Vỡ Trang Bị, Thú Cưỡi, Thời Trang) rồi giao hết. "
-                                  "Xong thì về chọn máy chủ. Không lấy danh sách từ xoay vòng.\n"
+                                  "Xong thì về chọn máy chủ. Không lấy danh sách từ xoay vòng. "
+                                  "Xoay vòng đang chạy thì Bắt đầu sẽ dừng xoay vòng, đăng xuất acc đang online, "
+                                  "rồi đăng nhập acc nhận và acc nguồn. Tích «tiếp tục xoay vòng Phó Bản»: "
+                                  "gộp xong tự bật lại xoay vòng (cần tích XV tài khoản).\n"
                                   "Acc nhận / acc nguồn tự ghi vào cau_hinh.json khi sửa (không cần nút Lưu); "
                                   "Bắt đầu chỉ để chạy gộp đồ.",
                   foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
+            row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._tao_khung_rut_ngoc(tab)
 
     def _tao_khung_rut_ngoc(self, tab):
@@ -4087,6 +4114,7 @@ class UngDung:
     def _gan_tu_dong_luu_gop_acc_chinh(self):
         for bien in self.bien_gop.values():
             bien.trace_add("write", self._hen_luu_gop_acc_chinh)
+        self.bien_gop_xv_sau.trace_add("write", self._hen_luu_gop_acc_chinh)
         self.o_gop_danh_sach.bind("<FocusOut>", lambda _e: self._luu_gop_acc_chinh())
 
     def _hen_luu_gop_acc_chinh(self, *_):
@@ -4100,6 +4128,8 @@ class UngDung:
             bien.trace_add("write", self._hen_luu_giao_acc_chinh)
         self.bien_gac_hom_nay.trace_add("write", self._hen_luu_giao_acc_chinh)
         self.bien_gac_tat_ca_pb.trace_add("write", self._hen_luu_giao_acc_chinh)
+        self.bien_gac_moc_1.trace_add("write", self._hen_luu_giao_acc_chinh)
+        self.bien_gac_moc_2.trace_add("write", self._hen_luu_giao_acc_chinh)
 
     def _hen_luu_giao_acc_chinh(self, *_):
         job = getattr(self, "_job_luu_gac", None)
@@ -4112,8 +4142,11 @@ class UngDung:
         if job is not None:
             self.root.after_cancel(job)
             self._job_luu_gop = None
-        luu_gop_acc_chinh(**{k: unicodedata.normalize("NFC", v.get().strip()) for k, v in self.bien_gop.items()},
-                          danh_sach=unicodedata.normalize("NFC", self.o_gop_danh_sach.get("1.0", "end").strip()))
+        luu_gop_acc_chinh(
+            **{k: unicodedata.normalize("NFC", v.get().strip()) for k, v in self.bien_gop.items()},
+            danh_sach=unicodedata.normalize("NFC", self.o_gop_danh_sach.get("1.0", "end").strip()),
+            xoay_vong_sau_gop=bool(self.bien_gop_xv_sau.get()),
+        )
 
     def dat_lai_gop_acc_chinh(self):
         if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
@@ -4183,34 +4216,51 @@ class UngDung:
         if self._dang_nang_cap_vip():
             messagebox.showinfo("Gộp đồ về acc chính", "Đang nâng cấp VIP, chờ xong hoặc dừng trước")
             return
-        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
-            try:
-                so_nguoi = int(self.bien_xv_so_nguoi.get().strip())
-            except (ValueError, AttributeError):
-                so_nguoi = None
-            if not co_the_gop_song_song_xv(so_nguoi):
-                messagebox.showinfo(
-                    "Gộp đồ về acc chính",
-                    f"Đang xoay vòng nhóm {so_nguoi or '?'} người — chỉ gộp song song khi "
-                    f"≤ {SO_NGUOI_CHO_PHEP_GOP_SONG_SONG} người/nhóm (cần ~2 client riêng). "
-                    "Giảm số người mỗi nhóm hoặc dừng xoay vòng trước.")
-                return
-            self.in_log(f"[Gộp acc chính] Chạy song song xoay vòng (nhóm {so_nguoi} người)")
         if self.luong_tao_nv and self.luong_tao_nv.is_alive():
             messagebox.showinfo("Gộp đồ về acc chính", "Đang tạo nhân vật ở tab Tạo nhân vật, chờ xong hoặc dừng trước")
             return
+        if getattr(self, "_cho_gop_sau_xv", False):
+            return
+        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            dat_phien_xoay_vong(False)
+            self.luong_xoay_vong.dung.set()
+            self.luong_xoay_vong.tat_pho_ban_ngay()
+            self.nhan_xoay_vong.configure(text="Đang dừng...")
+            self.nhan_gop_acc_chinh.configure(text="Đang dừng xoay vòng...")
+            self._cho_gop_sau_xv = True
+            self.in_log("[Gộp acc chính] Xoay vòng đang chạy — dừng, đăng xuất acc đang online, "
+                        "rồi đăng nhập acc giao dịch")
+            self._cho_dung_xv_roi_bat_gop()
+            return
+        self._khoi_dong_gop_acc_chinh()
+
+    def _cho_dung_xv_roi_bat_gop(self):
+        """Xoay vòng tắt hẳn rồi mới gộp: logout acc phó bản, đăng nhập acc nhận / acc nguồn."""
+        if not getattr(self, "_cho_gop_sau_xv", False):
+            return
+        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            self.root.after(500, self._cho_dung_xv_roi_bat_gop)
+            return
+        self._cho_gop_sau_xv = False
+        self._khoi_dong_gop_acc_chinh()
+
+    def _khoi_dong_gop_acc_chinh(self):
         self.luong_gop_acc_chinh = LuongGopAccChinh(self.hang_doi)
         self.luong_gop_acc_chinh.start()
-        cac_tk = self.luong_gop_acc_chinh.cac_tai_khoan()
-        for ten, luong in self.cac_luong_dang_nhap.items():
-            if ten.lower() in cac_tk:
-                luong.dung.set()
+        # Gộp tự đăng nhập acc nhận / nguồn. Luồng tự mở lại (diss, phó bản) không được chiếm client.
+        for luong in self.cac_luong_dang_nhap.values():
+            luong.dung.set()
         self.nut_gop_acc_chinh.configure(text="Dừng")
 
     def _luu_giao_acc_chinh(self):
         luu_giao_acc_chinh(**{k: v.get().strip() for k, v in self.bien_gac.items()},
                            chi_hom_nay=self.bien_gac_hom_nay.get(),
                            tat_ca_pho_ban=self.bien_gac_tat_ca_pb.get())
+        m1 = parse_gio_chu(self.bien_gac_moc_1.get())
+        m2 = parse_gio_chu(self.bien_gac_moc_2.get())
+        if m1 is None or m2 is None:
+            return
+        cau_hinh.dat_chung({KHOA_MOC_GIAO_1: chuoi_gio(m1), KHOA_MOC_GIAO_2: chuoi_gio(m2)})
 
     def dat_lai_giao_acc_chinh(self):
         if self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive():
@@ -4440,6 +4490,21 @@ class UngDung:
             self.in_log("[Giao acc chính] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
             return
         self.in_log("[Giao acc chính] Xong — tự bắt đầu lại xoay vòng phó bản")
+        self.bat_tat_xoay_vong()
+
+    def xoay_vong_sau_gop_acc_chinh(self):
+        """Gộp đồ xong: nếu bật tùy chọn, chờ luồng gộp thoát rồi tự bấm Bắt đầu xoay vòng."""
+        if not cai_dat_gop_acc_chinh().get("xoay_vong_sau_gop"):
+            return
+        if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
+            self.root.after(500, self.xoay_vong_sau_gop_acc_chinh)
+            return
+        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            return
+        if not cac_tai_khoan_dang_tich():
+            self.in_log("[Gộp đồ] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
+            return
+        self.in_log("[Gộp đồ] Xong — tự bắt đầu lại xoay vòng phó bản")
         self.bat_tat_xoay_vong()
 
     def luu_cai_dat_xoay_vong(self):
@@ -4865,6 +4930,8 @@ class UngDung:
                               "khi giá 0 KNB và ô \"Xác nhận mua\" không tích.",
                   foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
+        self._tao_khung_dung_phieu_knb(tab)
+
         self._tao_phan_auto_click(tab)
 
         khung = ttk.LabelFrame(tab, text="Auto chat Thế giới", padding=8)
@@ -4896,6 +4963,123 @@ class UngDung:
                               "nhanh (vd. vừa chat tay) thì game báo \"không nên nói chuyện với tốc độ quá nhanh\" và "
                               "bỏ lượt đó.",
                   foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
+
+    def _tao_khung_dung_phieu_knb(self, tab):
+        cd = cai_dat_dung_phieu_knb()
+        khung = ttk.LabelFrame(tab, text="Dùng Phiếu KNB trong túi", padding=8)
+        khung.pack(fill="x", pady=(8, 0))
+        ttk.Label(khung, text="Nhân vật (đang trong game)").grid(row=0, column=0, sticky="w", pady=1)
+        self.bien_pknb_nhan_vat = tk.StringVar(value=cd.get("nhan_vat") or "")
+        self.o_pknb_nhan_vat = ttk.Combobox(khung, textvariable=self.bien_pknb_nhan_vat, width=24,
+                                            postcommand=self._nap_ds_nhan_vat_pknb)
+        self.o_pknb_nhan_vat.grid(row=0, column=1, sticky="w", padx=4, pady=1)
+        dong_doc = ttk.Frame(khung)
+        dong_doc.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Button(dong_doc, text="Đọc túi", command=self._doc_tui_phieu_knb).pack(side="left")
+        self.nhan_pknb_doc = ttk.Label(dong_doc, text="", foreground="gray")
+        self.nhan_pknb_doc.pack(side="left", padx=8)
+        ttk.Label(khung, text="Phiếu trong túi", anchor="nw").grid(row=2, column=0, sticky="nw", pady=(4, 1))
+        self.khung_pknb_checkbox = ttk.Frame(khung)
+        self.khung_pknb_checkbox.grid(row=2, column=1, sticky="nw", padx=4, pady=(4, 1))
+        self._pknb_bien = {}
+        dong_che_do = ttk.Frame(khung)
+        dong_che_do.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(dong_che_do, text="Cách dùng").pack(side="left")
+        self.bien_pknb_che_do = tk.StringVar(value=cd.get("che_do") or CHE_DO_F)
+        ttk.Radiobutton(dong_che_do, text="F1–F3 (nhanh, như gán phím tắt)", variable=self.bien_pknb_che_do,
+                        value=CHE_DO_F, command=self._luu_che_do_phieu_knb).pack(side="left", padx=(8, 0))
+        ttk.Radiobutton(dong_che_do, text="Túi (UseItem)", variable=self.bien_pknb_che_do, value=CHE_DO_TUI,
+                        command=self._luu_che_do_phieu_knb).pack(side="left", padx=8)
+        dong = ttk.Frame(khung)
+        dong.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.nut_dung_phieu_knb = ttk.Button(dong, text="Bắt đầu", command=self.bat_tat_dung_phieu_knb)
+        self.nut_dung_phieu_knb.pack(side="left")
+        self.nhan_dung_phieu_knb = ttk.Label(dong, text="")
+        self.nhan_dung_phieu_knb.pack(side="left", padx=8)
+        ttk.Label(khung, text="F1–F3: tự gán tối đa 3 loại phiếu tick (nhiều nhất trước) lên F1/F2/F3 rồi spam "
+                              "DoAction như bấm phím tay. Có thể tự kéo phiếu lên F1–F3 trước — auto vẫn gán lại "
+                              "lúc Bắt đầu. Tự dừng khi KNB đầy. Đóng Thương khố; bật Auto duyệt.",
+                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
+            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+
+    def _luu_che_do_phieu_knb(self):
+        che = self.bien_pknb_che_do.get()
+        if che in (CHE_DO_F, CHE_DO_TUI):
+            luu_dung_phieu_knb(che_do=che)
+
+    def _nap_ds_nhan_vat_pknb(self):
+        self.o_pknb_nhan_vat.configure(values=self._ten_nhan_vat_online())
+
+    def _ve_pknb_checkbox(self, gom):
+        for nut in self.khung_pknb_checkbox.winfo_children():
+            nut.destroy()
+        self._pknb_bien = {}
+        self._pknb_gom = dict(gom)
+        da_chon = set(cai_dat_dung_phieu_knb().get("phieu_chon") or [])
+        mac_dinh_chon = not da_chon
+        for k in sorted(gom.keys(), key=lambda x: x):
+            muc = gom[k]
+            hien = f"{muc['ten']} × {muc['tong']}"
+            var = tk.BooleanVar(value=mac_dinh_chon or k in da_chon)
+            self._pknb_bien[k] = var
+            ttk.Checkbutton(self.khung_pknb_checkbox, text=hien, variable=var).pack(anchor="w")
+
+    def _doc_tui_phieu_knb(self):
+        ten = unicodedata.normalize("NFC", self.bien_pknb_nhan_vat.get().strip())
+        if not ten:
+            messagebox.showinfo("Dùng Phiếu KNB", "Chọn nhân vật đang trong game")
+            return
+        luong_nv = self._luong_nhan_vat_theo_ten(ten)
+        if luong_nv is None:
+            messagebox.showinfo("Dùng Phiếu KNB", f"Không thấy {ten} trong game")
+            return
+        try:
+            gom = liet_ke_phieu(luong_nv.game.lua)
+        except (LoiLua, OSError) as loi:
+            self.in_log(f"[Phiếu KNB] Lỗi đọc túi: {loi}")
+            self.nhan_pknb_doc.configure(text="Lỗi đọc túi")
+            return
+        self._ve_pknb_checkbox(gom)
+        if gom:
+            self.nhan_pknb_doc.configure(text=ds_hien_thi_ui(gom)[0] if len(gom) == 1
+                                       else f"{len(gom)} loại, {sum(m['tong'] for m in gom.values())} phiếu")
+        else:
+            self.nhan_pknb_doc.configure(text="Không có Phiếu KNB trong túi")
+        luu_dung_phieu_knb(nhan_vat=ten)
+
+    def _tap_phieu_pknb_da_chon(self):
+        return [k for k, var in self._pknb_bien.items() if var.get()]
+
+    def bat_tat_dung_phieu_knb(self):
+        tieu_de = "Dùng Phiếu KNB"
+        if self.luong_dung_phieu_knb and self.luong_dung_phieu_knb.is_alive():
+            self.luong_dung_phieu_knb.dung.set()
+            self.nhan_dung_phieu_knb.configure(text="Đang dừng...")
+            self.in_log("[Phiếu KNB] Dừng theo yêu cầu")
+            return
+        ten = unicodedata.normalize("NFC", self.bien_pknb_nhan_vat.get().strip())
+        if not ten:
+            messagebox.showinfo(tieu_de, "Chọn nhân vật đang trong game")
+            return
+        tap = self._tap_phieu_pknb_da_chon()
+        if not tap:
+            messagebox.showinfo(tieu_de, "Bấm «Đọc túi» và tick ít nhất một loại phiếu")
+            return
+        luong_nv = self._luong_nhan_vat_theo_ten(ten)
+        if luong_nv is None:
+            messagebox.showinfo(tieu_de, f"Không thấy {ten} trong game")
+            return
+        pid = luong_nv.game.lua.pid
+        if self.dang_giao_acc_chinh() or (self.luong_xoay_vong and self.luong_xoay_vong.dang_dieu_khien(pid)):
+            messagebox.showinfo(tieu_de, "Đang giao / gộp đồ hoặc xoay vòng đang điều khiển nhân vật này")
+            return
+        che_do = self.bien_pknb_che_do.get() if hasattr(self, "bien_pknb_che_do") else CHE_DO_F
+        if che_do not in (CHE_DO_F, CHE_DO_TUI):
+            che_do = CHE_DO_F
+        luu_dung_phieu_knb(nhan_vat=ten, phieu_chon=tap, che_do=che_do)
+        self.luong_dung_phieu_knb = LuongDungPhieuKNB(self.hang_doi, luong_nv.game, ten, tap, che_do)
+        self.luong_dung_phieu_knb.start()
+        self.nut_dung_phieu_knb.configure(text="Dừng")
 
     def _nap_ds_nv_chat(self):
         ds = [luong.ten for luong in self.cac_luong.values() if luong.ten]
@@ -6681,6 +6865,8 @@ class UngDung:
             return True
         if self.luong_rut_ngoc and self.luong_rut_ngoc.dang_dieu_khien(pid):
             return True
+        if self.luong_dung_phieu_knb and self.luong_dung_phieu_knb.dang_dieu_khien(pid):
+            return True
         if self.luong_nang_cap_vip and self.luong_nang_cap_vip.dang_dieu_khien(pid):
             return True
         if self.luong_giao_dich_ngay and self.luong_giao_dich_ngay.dang_dieu_khien(pid):
@@ -6761,13 +6947,14 @@ class UngDung:
         return True
 
     def _lich_giao_hang_ngay(self):
-        """16:00 và 23:30: Giao dịch ngay, thành công thì bật Giao dịch cho acc chính. Mỗi mốc một lần."""
+        """Theo hai mốc trong cấu hình: Giao dịch ngay, thành công thì bật Giao dịch cho acc chính. Mỗi mốc một lần."""
         bay_gio = datetime.now()
         hom = bay_gio.date().isoformat()
         chung = cau_hinh.chung()
-        da_chay = {moc: chung.get(khoa_moc_giao(moc)) or "" for moc in CAC_GIO_GIAO_HANG_NGAY}
+        cac_moc = cac_gio_giao_hang_ngay(chung)
+        da_chay = {moc: chung.get(khoa_moc_giao(moc)) or "" for moc in cac_moc}
         buoc = getattr(self, "_buoc_16h", None)
-        moc, bo_qua = chon_moc_giao(bay_gio, da_chay, getattr(self, "_moc_lich", None), buoc)
+        moc, bo_qua = chon_moc_giao(bay_gio, da_chay, getattr(self, "_moc_lich", None), buoc, cac_moc)
         if bo_qua:
             self._bo_moc_lich(hom, bo_qua, "Đã tới mốc sau, bỏ qua mốc này")
             if getattr(self, "_moc_lich", None) in bo_qua:
@@ -6856,6 +7043,10 @@ class UngDung:
         if ds != self.ds_tai_khoan_dang_hien:
             self.nap_bang_tai_khoan(cai_dat)
         if not self.da_nhan_ra_moi_cua_so():
+            return
+        # Gộp đồ sắp / đang chiếm client: không mở lại acc train hay phó bản vừa đăng xuất.
+        if getattr(self, "_cho_gop_sau_xv", False) or (
+                self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive()):
             return
 
         xoay_vong = self.luong_xoay_vong.cac_tai_khoan() if self.luong_xoay_vong else set()
@@ -7067,6 +7258,7 @@ class UngDung:
                     self.nut_gop_acc_chinh.configure(text="Bắt đầu")
                 if noi_dung[0].startswith("Xong"):
                     self._lan_tu_bat_gop = 0
+                    self.xoay_vong_sau_gop_acc_chinh()
                 elif noi_dung[0].startswith(("Dừng:", "Lỗi")):
                     self._hen_bat_lai_sau_loi("gop")
             elif loai == "trang_thai_nang_cap_vip":
@@ -7083,6 +7275,11 @@ class UngDung:
                 if not (self.luong_rut_ngoc and self.luong_rut_ngoc.is_alive()) \
                         or noi_dung[0].startswith(("Xong", "Đã dừng", "Dừng:", "Lỗi")):
                     self.nut_rut_ngoc.configure(text="Bắt đầu")
+            elif loai == "trang_thai_dung_phieu_knb":
+                self.nhan_dung_phieu_knb.configure(text=noi_dung[0])
+                if not (self.luong_dung_phieu_knb and self.luong_dung_phieu_knb.is_alive()) \
+                        or noi_dung[0].startswith(("Xong", "Đã dừng", "Dừng:", "Lỗi")):
+                    self.nut_dung_phieu_knb.configure(text="Bắt đầu")
             elif loai == "trang_thai_tao_nv":
                 self.nhan_tao_nv.configure(text=noi_dung[0])
                 if not (self.luong_tao_nv and self.luong_tao_nv.is_alive()) or noi_dung[0] in ("Xong", "Đã dừng"):
@@ -7216,6 +7413,8 @@ class UngDung:
             self.luong_gop_acc_chinh.dung.set()
         if self.luong_rut_ngoc:
             self.luong_rut_ngoc.dung.set()
+        if self.luong_dung_phieu_knb:
+            self.luong_dung_phieu_knb.dung.set()
         if self.luong_giao_dich_ngay and self.luong_giao_dich_ngay.is_alive():
             # Chờ luồng bật lại auto đã tạm tắt, kẻo cau_hinh.json lưu nhân vật ở trạng thái tắt auto.
             self.luong_giao_dich_ngay.dung.set()

@@ -33,10 +33,10 @@ from auto_chuyen_sinh import chuan_hoa
 from bang_ma_viscii import giai_ma, ma_hoa
 from chien_dau import KY_NANG_VE_THANH, ma_dung_ky_nang_theo_dinh_nghia
 from cua_so_game import tim_cua_so_game
-from dang_nhap import (LoiDangNhap, bo_dau, cho_cua_so, man_hinh_hien_tai, mo_game, tai_khoan_cua_pid,
-                       thoat_ve_chon_may_chu, trong_cua_so, ve_chon_may_chu)
+from dang_nhap import (LoiDangNhap, bo_dau, cho_cua_so, hwnd_dang_dang_nhap, man_hinh_hien_tai, mo_game,
+                       tai_khoan_cua_pid, thoat_ve_chon_may_chu, trong_cua_so, ve_chon_may_chu)
 from game_api import Game
-from giao_dich import GiaoDich, LoiGiaoDich, doc_tui
+from giao_dich import (KHOANG_CACH_GIAO_DICH, GiaoDich, LoiGiaoDich, cung_map_giao_dich, doc_tui)
 from keo_tha import LoiKeoTha, bam_phai
 from lua_game import LoiLua
 from nhan_vat_moi import NPC_TAN_THU, NhanDoTanThu, da_xong
@@ -44,7 +44,8 @@ from pho_ban_pmp import (LoiPhoBan, MA_DOC_THONG_BAO, _Dung as DungPhoBan, cai_d
                         hom_nay, la_dai_ly)
 import so_tui_do
 from xoay_vong import (SO_ROUND_TOI_DA, LuongVaoNhanVat, cac_tai_khoan_dang_tich, chia_nhom, khoa_sap_xep_tai_khoan,
-                       ten_round, ten_trong_tieu_de, tim_game_cua_tai_khoan, tim_hwnd_cua_tai_khoan)
+                       ten_round, ten_trong_tieu_de, tim_game_cua_tai_khoan, tim_hwnd_cua_tai_khoan,
+                       tim_hwnd_theo_nhan_vat)
 
 KHOA_CAI_DAT = "giao_acc_chinh"
 # loai_tru / LOAI_TRU_MAC_DINH tạm không áp dụng: giao hết mọi vật phẩm (đồ khóa game vẫn không đưa được).
@@ -252,10 +253,12 @@ def la_loi_xa_acc_chinh(loi):
     """Lỗi vì chưa đứng sát / khác map — cần chạy lại gần acc chính rồi giao tiếp."""
     chu = str(loi).lower()
     return any(mau in chu for mau in (
-        "ở gần", "không nhận được lời mời", "không cùng map", "chưa tới chỗ"))
+        "ở gần", "không nhận được lời mời", "không cùng map", "chưa tới chỗ", "chưa đọc được vị trí"))
 KHOANG_CACH_DUNG_CHO = 3
 GIAY_CHAY_TOI = 90
-GIAY_GUI_LAI_CHAY = 5
+GIAY_CHAY_GAN_GIAO = 35
+GIAY_VE_DAI_LY_GIAO = 45
+GIAY_GUI_LAI_CHAY = 2
 GIAY_CHO_VE_DAI_LY = 90
 GIAY_GIUA_HAI_LAN_VE_THANH = 15
 GIAY_CHO_CUA_SO = 6
@@ -908,7 +911,20 @@ class GiaoAccChinhEngine:
         giu = {h for h in them if h} | self._hwnd_giu_xoay_vong()
         giu_ten = getattr(self, "ten_giu_online", set())
         giu_tk = getattr(self, "tk_giu_online", set())
+        for ten in giu_ten:
+            h = tim_hwnd_theo_nhan_vat(ten)
+            if h:
+                giu.add(h)
+        for tk in giu_tk:
+            if not tk:
+                continue
+            for h in (tim_hwnd_cua_tai_khoan(tk), hwnd_dang_dang_nhap(tk)):
+                if h:
+                    giu.add(h)
         for cua_so in tim_cua_so_game():
+            ten_td = ten_trong_tieu_de(cua_so["hwnd"])
+            if ten_td and chuan_hoa(ten_td) in giu_ten:
+                giu.add(cua_so["hwnd"])
             if cua_so["hwnd"] in giu:
                 continue
             try:
@@ -933,6 +949,14 @@ class GiaoAccChinhEngine:
         giu_tk = getattr(self, "tk_giu_online", set())
         for cua_so in tim_cua_so_game():
             if cua_so["hwnd"] in giu:
+                continue
+            ten_td = ten_trong_tieu_de(cua_so["hwnd"])
+            if ten_td and chuan_hoa(ten_td) in giu_ten:
+                self.in_log(f"{ten_td} đang trong game (tiêu đề), không đăng xuất")
+                continue
+            tk_pid = (tai_khoan_cua_pid(cua_so["pid"]) or "").strip().lower()
+            if tk_pid and tk_pid in giu_tk:
+                self.in_log(f"{ten_td or tk_pid} đang đăng nhập / trong game, không đăng xuất")
                 continue
             try:
                 game = Game(cua_so["hwnd"])
@@ -966,14 +990,36 @@ class GiaoAccChinhEngine:
         self._kiem_tra_dung()
 
     def _hwnd_acc_chinh_dung_nhan_vat(self):
-        hwnd = tim_game_cua_tai_khoan(self.tk_chinh["ten_dang_nhap"])
+        ten = self.tk_chinh["nhan_vat"]
+        tk = self.tk_chinh["ten_dang_nhap"]
+        hwnd = tim_hwnd_theo_nhan_vat(ten, gan_tk=tk)
+        if hwnd:
+            return hwnd
+        hwnd = tim_game_cua_tai_khoan(tk)
         if not hwnd:
             return None
         try:
             tt = Game(hwnd).thong_tin()
         except (LoiLua, OSError):
             return None
-        return hwnd if tt and chuan_hoa(tt["ten"]) == chuan_hoa(self.tk_chinh["nhan_vat"]) else None
+        return hwnd if tt and chuan_hoa(tt["ten"]) == chuan_hoa(ten) else None
+
+    def _tim_hwnd_vao_acc_chinh(self):
+        """Client acc chính: đang trong game, đang đăng nhập, hoặc tiêu đề / Lua nhận diện được."""
+        ten, tk = self.tk_chinh["nhan_vat"], self.tk_chinh["ten_dang_nhap"]
+        da_xem = set()
+        for h in (
+                self._hwnd_acc_chinh_dung_nhan_vat(),
+                tim_hwnd_theo_nhan_vat(ten, gan_tk=tk),
+                tim_hwnd_cua_tai_khoan(tk),
+                hwnd_dang_dang_nhap(tk),
+        ):
+            if not h or h in da_xem:
+                continue
+            da_xem.add(h)
+            if self._hwnd_dll_san(h):
+                return h
+        return None
 
     def _mo_du_hai_client(self):
         """Gộp đồ: mở đủ 2 Game.exe rảnh (không thuộc nhóm XV) trước khi đăng nhập."""
@@ -1013,15 +1059,21 @@ class GiaoAccChinhEngine:
     def _vao_acc_chinh(self):
         self._mo_du_hai_client()
         ten = self.tk_chinh["nhan_vat"]
+        tk = self.tk_chinh["ten_dang_nhap"]
         self.bao_trang_thai(f"Vào acc chính {ten}")
-        hwnd = self._hwnd_acc_chinh_dung_nhan_vat()
+        hwnd = self._tim_hwnd_vao_acc_chinh()
         self._thoat_cac_client(giu=self._cac_hwnd_giu(hwnd))
-        if hwnd:
+        hwnd = hwnd or self._tim_hwnd_vao_acc_chinh()
+        if self._hwnd_acc_chinh_dung_nhan_vat():
+            hwnd = self._hwnd_acc_chinh_dung_nhan_vat()
             self.in_log(f"Acc chính {ten} đang trong game, giữ nguyên")
+        elif hwnd and (hwnd_dang_dang_nhap(tk) == hwnd or tim_hwnd_cua_tai_khoan(tk) == hwnd):
+            self.in_log(f"Acc chính {ten}: tiếp tục trên client đang đăng nhập (không logout)")
+        elif hwnd:
+            self.in_log(f"Đăng nhập acc chính {ten} trên client đang mở (không mở game mới)")
         else:
             giu_xv = self._hwnd_giu_xoay_vong()
-            hwnd = tim_hwnd_cua_tai_khoan(self.tk_chinh["ten_dang_nhap"]) \
-                or next((c["hwnd"] for c in tim_cua_so_game() if c["hwnd"] not in giu_xv), None)
+            hwnd = next((c["hwnd"] for c in tim_cua_so_game() if c["hwnd"] not in giu_xv), None)
             if hwnd:
                 self.in_log(f"Đăng nhập acc chính {ten} trên client đang mở (không mở game mới)")
         game = self._dang_nhap(self.tk_chinh, hwnd)
@@ -1042,10 +1094,15 @@ class GiaoAccChinhEngine:
         except (LoiLua, OSError):
             return None
 
-    def _chon_game_truong(self, tk):
+    def _chon_game_truong(self, tk, ten_nhan_vat=None):
         hwnd_chinh = self.chinh.lua.hwnd
         giu_xv = self._hwnd_giu_xoay_vong()
-        hwnd = self._hwnd_dll_san(tim_game_cua_tai_khoan(tk["ten_dang_nhap"]))
+        ten_nv = ten_nhan_vat or tk.get("nhan_vat")
+        hwnd = None
+        if ten_nv:
+            hwnd = self._hwnd_dll_san(tim_hwnd_theo_nhan_vat(ten_nv, gan_tk=tk["ten_dang_nhap"]))
+        if hwnd is None:
+            hwnd = self._hwnd_dll_san(tim_game_cua_tai_khoan(tk["ten_dang_nhap"]))
         if hwnd in giu_xv:
             hwnd = None
         cac_cua_so = [c["hwnd"] for c in tim_cua_so_game()
@@ -1061,9 +1118,9 @@ class GiaoAccChinhEngine:
         self._thoat_cac_client(giu=self._cac_hwnd_giu(hwnd_chinh, hwnd))
         return hwnd
 
-    def _ve_dai_ly(self, game, ten):
+    def _ve_dai_ly(self, game, ten, giay=None):
         luc_ve = 0.0
-        het_han = time.time() + GIAY_CHO_VE_DAI_LY
+        het_han = time.time() + (giay if giay is not None else GIAY_CHO_VE_DAI_LY)
         while time.time() < het_han:
             self._kiem_tra_dung()
             tt = self._doc(game)
@@ -1079,7 +1136,8 @@ class GiaoAccChinhEngine:
             self.dung.wait(1)
         raise LoiGiaoAccChinh(f"{ten} chưa về được Đại Lý")
 
-    def _chay_toi(self, game, ten, xy):
+    def _chay_toi(self, game, ten, xy, giay=None):
+        het_gio = giay if giay is not None else GIAY_CHAY_TOI
         lan_gui = [0.0]
 
         def toi():
@@ -1088,12 +1146,30 @@ class GiaoAccChinhEngine:
                 return True
             if tt and time.time() - lan_gui[0] >= GIAY_GUI_LAI_CHAY:
                 if not la_dai_ly(tt["map"]):
-                    self._ve_dai_ly(game, ten)
+                    self._ve_dai_ly(game, ten, giay=GIAY_VE_DAI_LY_GIAO)
                 lan_gui[0] = time.time()
                 game.lua.chay(f"AutoRunToTarget({int(xy[0])}, {int(xy[1]) + 2})")
             return False
-        if not self._cho(toi, GIAY_CHAY_TOI):
-            raise LoiGiaoAccChinh(f"{ten} chạy {GIAY_CHAY_TOI} giây chưa tới ({xy[0]}, {xy[1]})")
+        if not self._cho(toi, het_gio, 0.25):
+            raise LoiGiaoAccChinh(f"{ten} chạy {int(het_gio)} giây chưa tới ({xy[0]}, {xy[1]})")
+
+    def _chay_sat_xy(self, game, ten, x, y, giay=None):
+        """Chạy acc phụ tới tọa độ (thường là vị trí acc chính)."""
+        het_gio = giay if giay is not None else GIAY_CHAY_GAN_GIAO
+        lan_gui = [0.0]
+        bat_dau = time.time()
+
+        def toi():
+            tt = self._doc(game)
+            if not tt:
+                return False
+            gan = math.hypot(tt["x"] - x, tt["y"] - y) <= KHOANG_CACH_DUNG_CHO
+            if time.time() - lan_gui[0] >= GIAY_GUI_LAI_CHAY:
+                lan_gui[0] = time.time()
+                game.lua.chay(f"AutoRunToTarget({int(x) + 1}, {int(y)})")
+            return gan and time.time() - bat_dau >= 0.4
+        if not self._cho(toi, het_gio, 0.25):
+            self.in_log(f"{ten}: chưa tới chỗ giao trong {int(het_gio)}s — thử giao anyway")
 
     def _bam_f12_hien_nguoi(self, game, ten):
         """F12 một lần để hiện người (đã ẩn thì hiện). Chỉ gọi khi lỗi không thấy gần."""
@@ -1104,47 +1180,65 @@ class GiaoAccChinhEngine:
         except (OSError, AttributeError) as loi:
             self.in_log(f"{ten}: không bấm được F12 ({loi})")
 
+    def _doc_hai_ben_giao(self, game, giay=6):
+        """Đọc vị trí acc chính và acc phụ; chờ tối đa giay nếu Lua trả về trống lúc F12/load."""
+        het = time.time() + giay
+        a = b = None
+        while time.time() < het:
+            self._kiem_tra_dung()
+            a, b = self._doc(self.chinh), self._doc(game)
+            if a and b:
+                return a, b
+            self.dung.wait(0.25)
+        return a, b
+
+    def _cho_san_sang_giao(self, game, ten, giay=6):
+        """Sau khi chạy sát: chờ cùng map + đủ gần để GiaoDich._lai_gan không fail ngay."""
+        ten_chinh = self.tk_chinh["nhan_vat"]
+
+        def san_sang():
+            a, b = self._doc(self.chinh), self._doc(game)
+            if not (a and b) or not cung_map_giao_dich(a, b):
+                return False
+            return math.hypot(a["x"] - b["x"], a["y"] - b["y"]) <= KHOANG_CACH_GIAO_DICH + 1
+
+        if not self._cho(san_sang, giay, 0.2):
+            self.in_log(f"{ten}: chưa chắc sát {ten_chinh} sau {giay}s — vẫn thử giao")
+
+    def _chuan_bi_giao_gan(self, game, ten):
+        """Acc phụ tự về Đại Lý (nếu cần) rồi chạy tới acc chính — không bắt acc chính chạy NPC."""
+        ten_chinh = self.tk_chinh["nhan_vat"]
+        a, b = self._doc_hai_ben_giao(game)
+        if not a or not b:
+            self.in_log(f"{ten}: chưa đọc được vị trí hai bên, vẫn thử giao dịch")
+            return
+        if not cung_map_giao_dich(a, b):
+            if not la_dai_ly(b.get("map") or ""):
+                try:
+                    self._ve_dai_ly(game, ten, giay=GIAY_VE_DAI_LY_GIAO)
+                except LoiGiaoAccChinh as loi:
+                    self.in_log(f"{ten}: {loi}")
+                a, b = self._doc_hai_ben_giao(game, giay=4)
+            elif not la_dai_ly(a.get("map") or ""):
+                self.in_log(f"{ten_chinh}: không ở Đại Lý ({a.get('map')}) — chỉ acc phụ chạy khi cùng map")
+                return
+        a, b = self._doc(self.chinh), self._doc(game)
+        if a and b and cung_map_giao_dich(a, b):
+            self._chay_sat_xy(game, ten, a["x"], a["y"])
+            self._cho_san_sang_giao(game, ten)
+
     def _chay_lai_gan_acc_chinh(self, game, ten):
-        """Acc phụ chạy sát acc chính rồi giao lại (kể cả đang gần — refresh list người quanh)."""
+        """Acc phụ chạy sát acc chính rồi giao lại ngay."""
         ten_chinh = self.tk_chinh["nhan_vat"]
         self.in_log(f"{ten}: chạy lại gần {ten_chinh} rồi giao dịch lại")
         try:
-            a, b = self._doc(self.chinh), self._doc(game)
-            if (not a or not b or a.get("map") != b.get("map")
-                    or not la_dai_ly(a.get("map") or "") or not la_dai_ly(b.get("map") or "")):
-                self._ve_dai_ly(game, ten)
-                try:
-                    self._chay_toi(self.chinh, ten_chinh, NPC_TAN_THU[1])
-                except LoiGiaoAccChinh as loi:
-                    self.in_log(f"{ten_chinh}: {loi} — vẫn giao")
-                try:
-                    self._chay_toi(game, ten, NPC_TAN_THU[1])
-                except LoiGiaoAccChinh as loi:
-                    self.in_log(f"{loi} — vẫn giao dịch lại")
-                self.dung.wait(1)
-                return
-
-            lan_gui = [0.0]
-            bat_dau = time.time()
-
-            def toi():
-                aa, bb = self._doc(self.chinh), self._doc(game)
-                if not aa or not bb or aa.get("map") != bb.get("map"):
-                    return False
-                gan = math.hypot(aa["x"] - bb["x"], aa["y"] - bb["y"]) <= KHOANG_CACH_DUNG_CHO
-                if time.time() - lan_gui[0] >= GIAY_GUI_LAI_CHAY:
-                    lan_gui[0] = time.time()
-                    game.lua.chay(f"AutoRunToTarget({int(aa['x']) + 1}, {int(aa['y'])})")
-                # Đứng sát rồi vẫn chờ ≥2s để list người quanh kịp cập nhật.
-                return gan and time.time() - bat_dau >= 2
-
-            if not self._cho(toi, GIAY_CHAY_TOI):
-                self.in_log(f"{ten}: chưa chạy sát {ten_chinh}, vẫn giao dịch lại")
-            self.dung.wait(0.5)
+            self._chuan_bi_giao_gan(game, ten)
         except _Dung:
             raise
         except (LoiLua, OSError, LoiGiaoAccChinh, AttributeError, TypeError, ValueError) as loi:
             self.in_log(f"{ten}: không chạy sát được ({loi}), vẫn giao dịch lại")
+        else:
+            self._cho_san_sang_giao(game, ten, giay=5)
 
     def _thoat_game_pho_ban(self, game, ten):
         if not game:
@@ -1197,7 +1291,10 @@ class GiaoAccChinhEngine:
     def _mot_truong_nhom(self, tk, ten):
         ten_chinh = self.tk_chinh["nhan_vat"]
         self.in_log(f"{ten}: đăng nhập")
-        game = self._dang_nhap(dict(tk, nhan_vat=ten), self._chon_game_truong(tk))
+        hwnd_san = self._chon_game_truong(tk, ten)
+        if hwnd_san and tim_hwnd_theo_nhan_vat(ten, gan_tk=tk["ten_dang_nhap"]) == hwnd_san:
+            self.in_log(f"{ten}: đang trong game, bỏ qua đăng nhập")
+        game = self._dang_nhap(dict(tk, nhan_vat=ten), hwnd_san)
         if game is None:
             self.in_log(f"{ten}: đăng nhập thất bại nhiều lần, bỏ qua (lần sau bấm Bắt đầu sẽ thử lại)")
             return False
@@ -1274,6 +1371,7 @@ class GiaoAccChinhEngine:
                     if ma_moi:
                         self.tien_trinh["ma_da_nhan"] += sorted(ma_moi)
                         self._luu_tien_trinh()
+                    self._chuan_bi_giao_gan(game, ten)
                     try:
                         GiaoDich(game, self.chinh, ten, ten_chinh, self.in_log, self.dung.is_set).chuyen(lan_nay)
                         lan_loi = 0
@@ -1299,10 +1397,7 @@ class GiaoAccChinhEngine:
                                 self._bam_f12_hien_nguoi(game, ten)
                                 self._bam_f12_hien_nguoi(self.chinh, ten_chinh)
                                 self._da_f12_hien_khi_giao = True
-                                self.dung.wait(1)
                             self._chay_lai_gan_acc_chinh(game, ten)
-                        else:
-                            self.dung.wait(3)
                         continue
                     sau = doc_tui(game.lua)
                     for o in lan_nay:
