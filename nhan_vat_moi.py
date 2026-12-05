@@ -263,6 +263,33 @@ def ghi_da_xong(tai_khoan, ten):
         cau_hinh.luu_tai_khoan(cai_dat)
 
 
+def da_san_sang_round_trong_game(tk, ten_nv, hwnd, in_log=None):
+    """
+    Nhân vật round đã trong client và không cần LuongTaoNhanVat (đủ tân thủ / VIP).
+    Ghi sổ da_xong nếu phát hiện trong game. Dùng xoay vòng «đi tiếp nhóm» để không logout đăng nhập lại.
+    """
+    if any(cung_ten(ten_nv, x) for x in da_xong(tk)):
+        return True
+    if not hwnd:
+        return False
+    try:
+        game = Game(hwnd)
+        if man_hinh_hien_tai(game.lua) != "vao_game":
+            return False
+        tt = game.thong_tin() or {}
+    except (LoiLua, OSError, AttributeError):
+        return False
+    if not cung_ten(tt.get("ten") or "", ten_nv):
+        return False
+    luong = LuongTaoNhanVat.__new__(LuongTaoNhanVat)
+    if not luong._da_du_tan_thu_khong_can_nhan_lai(game, ten_nv, tk):
+        return False
+    ghi_da_xong(tk, ten_nv)
+    if in_log:
+        in_log(f"{ten_nv}: đã trong game đủ tân thủ — ghi sổ, bỏ qua tạo/nhận đồ")
+    return True
+
+
 def dong_bo_da_xong(tai_khoan, cac_ten):
     """
     Sổ «đã tạo + nhận đồ» và tên thay thế ghi nhân vật mà tài khoản không còn (bị xóa / server reset): bỏ đi để tạo lại
@@ -679,24 +706,91 @@ class LuongTaoNhanVat(LuongDangNhap):
         self.in_log(f"Dùng client đang rảnh (pid {self.pid}), không mở game mới")
         return True
 
+    @staticmethod
+    def _ten_trong_phien_nhan_do(tk, ten, ten_du_dinh, dung_ten):
+        """Xoay vòng (dung_ten): chỉ nhận đồ tân thủ NV thuộc round đang chuẩn bị, không kéo NV round sau."""
+        if not dung_ten:
+            return True
+        return any(cung_ten(ten, t) or cung_ten(ten, ten_thuc(tk, t)) for t in ten_du_dinh)
+
+    @staticmethod
+    def _dang_trong_game(game):
+        try:
+            return man_hinh_hien_tai(game.lua) == "vao_game"
+        except (LoiLua, OSError, AttributeError):
+            return False
+
+    def _ten_dang_choi(self, game):
+        try:
+            tt = game.thong_tin()
+            return (tt or {}).get("ten")
+        except LoiLua:
+            return None
+
+    def _da_du_tan_thu_khong_can_nhan_lai(self, game, ten, tk):
+        """NV đã trong game, đủ phái/đồ/VIP — chỉ ghi sổ, không mở lại NPC Tân Thủ."""
+        if any(cung_ten(ten, t) for t in da_xong(tk)):
+            return True
+        if not self._dang_trong_game(game):
+            return False
+        if not cung_ten(self._ten_dang_choi(game) or "", ten):
+            return False
+        try:
+            tt = game.thong_tin() or {}
+        except LoiLua:
+            return False
+        if la_dia_phu(tt.get("map")) or not da_gia_nhap_phai(tt.get("mon_phai")):
+            return False
+        if dang_vip_3(game, ten) or nang_cap_nhan_vat.da_lam(ten):
+            return True
+        return dang_mac_do(game) and (da_co_tien_tan_thu(game) or dang_mac_do_nang_cap(game))
+
+    def _xu_ly_trong_game(self, game, tk, ten_du_dinh, dung_ten):
+        """
+        Nhận đồ tân thủ lỗi giữa chừng: làm tiếp trong client đang mở, không về chọn máy chủ / đăng nhập lại.
+        Trả True nếu đã xử lý (hoặc ghi sổ bỏ qua).
+        """
+        ten_choi = self._ten_dang_choi(game)
+        if not ten_choi or not self.tuy_chon.get("nhan_do_tan_thu"):
+            return False
+        if not self._ten_trong_phien_nhan_do(tk, ten_choi, ten_du_dinh, dung_ten):
+            return False
+        if any(cung_ten(ten_choi, t) for t in da_xong(tk)):
+            return False
+        if self._da_du_tan_thu_khong_can_nhan_lai(game, ten_choi, tk):
+            ghi_da_xong(tk, ten_choi)
+            self.in_log(f"{ten_choi}: đã đủ bước tân thủ trong game — ghi sổ, không nhận lại")
+        else:
+            self.nhan_do(game, ten_choi, trong_game=True)
+        return True
+
     def xu_ly(self, game):
         tk = self.tai_khoan["ten_dang_nhap"]
         so_nhan_vat = self.tuy_chon["so_nhan_vat"]
+        ten_du_dinh = cac_ten_nhan_vat(tk, so_nhan_vat)
+        dung_ten = self.tuy_chon.get("dung_ten")
         while True:
+            if self._dang_trong_game(game):
+                if self._xu_ly_trong_game(game, tk, ten_du_dinh, dung_ten):
+                    return
+                self.in_log("Đang trong game nhưng cần màn chọn nhân vật — về chọn máy chủ")
+                self.ve_chon_may_chu(game)
+                continue
             self.tai_khoan["nhan_vat"] = ""
             self.toi_chon_nhan_vat(game)
             cac_ten = ds_nhan_vat(game.lua)
-            if self.tuy_chon.get("dung_ten"):
+            if dung_ten:
                 self.kiem_tra_ds_nhan_vat(cac_ten)
                 bo = dong_bo_da_xong(tk, cac_ten)
                 if bo:
                     self.in_log(f"Sổ ghi đã tạo {', '.join(bo)} nhưng tài khoản không còn, tạo lại + nhận đồ tân thủ")
             if self.tuy_chon["nhan_do_tan_thu"]:
-                chua = [ten for ten in cac_ten if not any(cung_ten(ten, t) for t in da_xong(tk))]
+                chua = [ten for ten in cac_ten
+                        if self._ten_trong_phien_nhan_do(tk, ten, ten_du_dinh, dung_ten)
+                        and not any(cung_ten(ten, t) for t in da_xong(tk))]
                 if chua:
                     self.nhan_do(game, chua[0])
                     continue
-            ten_du_dinh = cac_ten_nhan_vat(tk, so_nhan_vat)
             self._nhan_ten_thuc(tk, cac_ten)
             thieu = [t for t in ten_du_dinh if not any(cung_ten(ten_thuc(tk, t), c) for c in cac_ten)]
             # dung_ten (xoay vòng): cần đúng các tên theo quy tắc; không thì chỉ cần đủ số nhân vật.
@@ -753,12 +847,25 @@ class LuongTaoNhanVat(LuongDangNhap):
         self.bao_trang_thai("Về chọn máy chủ")
         ve_chon_may_chu_game(game, self.dung.is_set, self.in_log)
 
-    def nhan_do(self, game, ten):
+    def nhan_do(self, game, ten, trong_game=False):
         tk = self.tai_khoan["ten_dang_nhap"]
         self.tai_khoan["nhan_vat"] = ten
-        self.in_log(f"Vào game bằng {ten} để nhận đồ tân thủ")
-        if self.dieu_khien(game) != "vao_game":
-            raise LoiDangNhap(f"Chưa vào được game bằng {ten}")
+        if self._da_du_tan_thu_khong_can_nhan_lai(game, ten, tk):
+            ghi_da_xong(tk, ten)
+            self.in_log(f"{ten}: đã đủ bước tân thủ — bỏ qua nhận đồ")
+            if not trong_game:
+                self.ve_chon_may_chu(game)
+            return
+        if trong_game:
+            tt = game.thong_tin()
+            if not tt or not cung_ten(tt.get("ten"), ten):
+                ten_hien = (tt or {}).get("ten") or "?"
+                raise LoiPhoBan(f"đang trong game là {ten_hien}, cần {ten} để nhận đồ tân thủ")
+            self.in_log(f"Tiếp tục nhận đồ tân thủ cho {ten} trong game đang mở")
+        else:
+            self.in_log(f"Vào game bằng {ten} để nhận đồ tân thủ")
+            if self.dieu_khien(game) != "vao_game":
+                raise LoiDangNhap(f"Chưa vào được game bằng {ten}")
         NhanDoTanThu(game, ten, self.in_log, self.dung.is_set, self.bao_trang_thai).chay()
         ghi_da_xong(tk, ten)
         try:
@@ -768,7 +875,8 @@ class LuongTaoNhanVat(LuongDangNhap):
                 raise LoiDangNhap("Đã dừng")
             self.in_log(f"{ten}: nâng cấp nhân vật chưa xong ({str(loi) or type(loi).__name__}), "
                         "lần đăng nhập sau làm tiếp")
-        self.ve_chon_may_chu(game)
+        if not trong_game:
+            self.ve_chon_may_chu(game)
 
     def ve_chon_nhan_vat(self, lua):
         lua.chay(trong_cua_so("LoginCreateRole", "CreateRole_BnClickReturnSelectRole()"))

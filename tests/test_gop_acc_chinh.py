@@ -710,6 +710,20 @@ class TestLuuCaiDat(unittest.TestCase):
             luu = mock_ch.dat_chung.call_args[0][0]["gop_acc_chinh"]
             self.assertTrue(luu["xoay_vong_sau_gop"])
 
+    def test_lich_gop_tu_dong(self):
+        from datetime import datetime
+        from unittest.mock import patch
+        self.assertEqual(gop.khoa_ngay_gop((13, 30)), "ngay_gop_13h30")
+        bay = datetime(2026, 11, 30, 12, 59)
+        self.assertFalse(gop.den_gio_gop_tu_dong(bay, "", (13, 0)))
+        bay = datetime(2026, 11, 30, 13, 0)
+        self.assertTrue(gop.den_gio_gop_tu_dong(bay, "", (13, 0)))
+        self.assertFalse(gop.den_gio_gop_tu_dong(bay, "2026-11-30", (13, 0)))
+        cd = dict(gop.MAC_DINH, gio_tu_dong="13:00")
+        with patch.object(gop, "cai_dat", return_value=cd):
+            self.assertEqual(gop.gio_gop_tu_dong(), (13, 0))
+        self.assertIsNone(gop.gio_gop_tu_dong(dict(gop.MAC_DINH)))
+
 
 class TestLuongGopAccChinh(unittest.TestCase):
     def test_cac_tai_khoan(self):

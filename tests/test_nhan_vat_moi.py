@@ -5,7 +5,8 @@ from dang_nhap import LoiDangNhap, LoiSaiRuleNhanVat
 import nang_cap_nhan_vat as ncnv
 from nhan_vat_moi import (CHUA_VAO_PHAI, DONG_TIEU_DAO, MA_TRANG_BI_TAN_THU, MA_TUI_BACH_BAO,
                           MON_PHAI_TIEU_DAO, LuongTaoNhanVat, NhanDoTanThu, buoc_truoc_pho_ban_xong,
-                          da_gia_nhap_phai, la_loi_ten_da_ton_tai, san_sang_di_pho_ban)
+                          da_gia_nhap_phai, da_san_sang_round_trong_game, la_loi_ten_da_ton_tai,
+                          san_sang_di_pho_ban)
 from pho_ban_pmp import LoiPhoBan
 
 MA_KHOI_HOANG_KIM = next(iter(ncnv.MA_HOANG_KIM))  # Hoàng Kim - Khôi
@@ -389,6 +390,89 @@ class TestTenDaTonTai(unittest.TestCase):
             except LoiDangNhap:
                 return
             self.fail("cần LoiDangNhap để đăng nhập lại")
+
+
+    def test_xu_ly_dung_ten_chi_nhan_do_nv_trong_phien_round(self):
+        """Round 1 (so_nhan_vat=1): không kéo cosato133 nhận đồ khi chỉ cần cosato13."""
+        luong = LuongTaoNhanVat.__new__(LuongTaoNhanVat)
+        luong.tai_khoan = {"ten_dang_nhap": "cosato13", "nhan_vat": ""}
+        luong.tuy_chon = {"so_nhan_vat": 1, "nhan_do_tan_thu": True, "dung_ten": True}
+        luong.toi_chon_nhan_vat = lambda _g: None
+        luong.kiem_tra_ds_nhan_vat = lambda _ds: None
+        luong._nhan_ten_thuc = lambda *_: None
+        da_vao = []
+        da_xong_tk = []
+
+        def nhan_do(_g, ten):
+            da_vao.append(ten)
+            da_xong_tk.append(ten)
+
+        luong.nhan_do = nhan_do
+        luong.in_log = lambda *_: None
+        game = MagicMock()
+        with patch("nhan_vat_moi.ds_nhan_vat", return_value=["cosato13", "cosato133"]), \
+                patch("nhan_vat_moi.dong_bo_da_xong", return_value=[]), \
+                patch("nhan_vat_moi.da_xong", side_effect=lambda _tk: list(da_xong_tk)):
+            luong.xu_ly(game)
+        self.assertEqual(da_vao, ["cosato13"])
+
+    def test_xu_ly_dung_ten_khong_keo_nv_round_sau_du_co_tren_server(self):
+        luong = LuongTaoNhanVat.__new__(LuongTaoNhanVat)
+        luong.tai_khoan = {"ten_dang_nhap": "cosato13", "nhan_vat": ""}
+        luong.tuy_chon = {"so_nhan_vat": 1, "nhan_do_tan_thu": True, "dung_ten": True}
+        luong.toi_chon_nhan_vat = lambda _g: None
+        luong.kiem_tra_ds_nhan_vat = lambda _ds: None
+        luong._nhan_ten_thuc = lambda *_: None
+        luong.in_log = lambda *_: None
+        luong.nhan_do = MagicMock()
+        game = MagicMock()
+        with patch("nhan_vat_moi.ds_nhan_vat", return_value=["cosato13", "cosato133"]), \
+                patch("nhan_vat_moi.dong_bo_da_xong", return_value=[]), \
+                patch("nhan_vat_moi.da_xong", return_value=["cosato13"]):
+            luong.xu_ly(game)
+        luong.nhan_do.assert_not_called()
+
+    def test_xu_ly_trong_game_da_du_khong_ve_chon_may_chu(self):
+        luong = LuongTaoNhanVat.__new__(LuongTaoNhanVat)
+        luong.tai_khoan = {"ten_dang_nhap": "cosato13"}
+        luong.tuy_chon = {"so_nhan_vat": 2, "nhan_do_tan_thu": True, "dung_ten": True}
+        luong.in_log = lambda *_: None
+        game = MagicMock()
+        ve = []
+        luong.ve_chon_may_chu = lambda g: ve.append(g)
+        with patch.object(luong, "_dang_trong_game", return_value=True), \
+                patch.object(luong, "_ten_dang_choi", return_value="cosato133"), \
+                patch.object(luong, "_da_du_tan_thu_khong_can_nhan_lai", return_value=True), \
+                patch("nhan_vat_moi.da_xong", return_value=[]), \
+                patch("nhan_vat_moi.ghi_da_xong") as ghi:
+            luong.xu_ly(game)
+            self.assertEqual(len(ghi.call_args_list), 1)
+        self.assertEqual(ve, [])
+
+    def test_nhan_do_trong_game_da_du_giu_trong_game(self):
+        luong = LuongTaoNhanVat.__new__(LuongTaoNhanVat)
+        luong.tai_khoan = {"ten_dang_nhap": "cosato13"}
+        luong.in_log = lambda *_: None
+        game = MagicMock()
+        ve = []
+        luong.ve_chon_may_chu = lambda g: ve.append(g)
+        with patch.object(luong, "_da_du_tan_thu_khong_can_nhan_lai", return_value=True), \
+                patch("nhan_vat_moi.ghi_da_xong"):
+            luong.nhan_do(game, "cosato133", trong_game=True)
+        self.assertEqual(ve, [])
+
+
+class TestDaSanSangRoundTrongGame(unittest.TestCase):
+    def test_vip3_trong_game_ghi_so_bo_qua_tao(self):
+        game = MagicMock()
+        with patch("nhan_vat_moi.Game", return_value=game), \
+                patch("nhan_vat_moi.man_hinh_hien_tai", return_value="vao_game"), \
+                patch.object(game, "thong_tin", return_value={"ten": "cosato133", "mon_phai": 8, "map": "Lạc Dương"}), \
+                patch("nhan_vat_moi.da_xong", return_value=[]), \
+                patch("nhan_vat_moi.LuongTaoNhanVat._da_du_tan_thu_khong_can_nhan_lai", return_value=True), \
+                patch("nhan_vat_moi.ghi_da_xong") as ghi:
+            self.assertTrue(da_san_sang_round_trong_game("cosato13", "cosato133", 12345))
+            ghi.assert_called_once()
 
 
 class TestDissKhiTaoNhanVat(unittest.TestCase):

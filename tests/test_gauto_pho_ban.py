@@ -198,17 +198,24 @@ class TestGautoPhoBanAcTac(unittest.TestCase):
         self.assertEqual(dat.call_count, 2)
         self.assertIsNone(luong.ac_tac.gauto_khung)
 
-    def test_toi_map_truoc_gio_thi_bat_ngay(self):
-        """Tới map trước giờ tròn (vd 01:59) thì bật GAuto liền. Giờ tắt vẫn là cuối khung."""
+    def test_toi_map_truoc_gio_thi_cho_den_gio_moi_bat(self):
+        """Tới map trước giờ tròn (vd 12:57 chuyến 13:00) thì đứng chờ, đúng giờ mới bấm GAuto."""
         luong = _luong()
-        gd.luc_bat_dau_khung.return_value = time.time() + 90
+        moc = time.time() + 90
+        gd.luc_bat_dau_khung.return_value = moc
+        gio = datetime.fromtimestamp(moc).strftime("%H:%M")
         with patch.object(gd.gauto_ac_tac, "dat_cai_dat_ac_tac") as dat, \
                 patch.object(gd.gauto_ac_tac, "tom_tat_cua_so", return_value="GAuto"), \
                 patch.object(gd.gauto_ac_tac, "tim_chi_so_dong_theo_ten", return_value=1):
             self.assertTrue(luong.xu_ly_gauto_ac_tac({"map": "Kiếm Các"}, {}, AT))
+            dat.assert_not_called()
+            luong.ac_tac.di_den_map_gauto.assert_not_called()
+            self.assertIn("chờ", luong.trang_thai["mo_ta"])
+            self.assertIn(gio, luong.trang_thai["mo_ta"])
+            self.assertIsNone(luong.ac_tac.gauto_khung)
+            gd.luc_bat_dau_khung.return_value = time.time() - 1
+            self.assertTrue(luong.xu_ly_gauto_ac_tac({"map": "Kiếm Các"}, {}, AT))
         dat.assert_called_once()
-        luong.ac_tac.di_den_map_gauto.assert_not_called()
-        self.assertNotIn("chờ", luong.trang_thai["mo_ta"])
         self.assertEqual(luong.ac_tac.gauto_het_luc, gd.luc_het_khung.return_value)
 
     def test_bat_gauto_thi_het_luc_la_cuoi_khung(self):

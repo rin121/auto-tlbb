@@ -320,7 +320,13 @@ class BoNho:
     def doc_quanh_minh(self):
         """CanhQuanh: vị trí và % máu của mình, quái / NPC không có chủ, người chơi khác, kẻ vừa đánh mình."""
         quan_ly = self.so(CON_TRO_QUAN_LY_DOI_TUONG)
-        minh = self.so(quan_ly + LECH_NHAN_VAT_CUA_MINH)
+        minh = 0
+        for lan in range(4):
+            minh = self.so(quan_ly + LECH_NHAN_VAT_CUA_MINH)
+            if minh:
+                break
+            if lan < 3:
+                time.sleep(0.06)
         if not minh:
             raise LoiChienDau("chưa có nhân vật trong game")
         vi_tri = struct.unpack("<ff", self.doc(minh + LECH_X, 4) + self.doc(minh + LECH_Y, 4))

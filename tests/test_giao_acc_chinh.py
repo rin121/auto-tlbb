@@ -254,6 +254,24 @@ class TestChuanBiGiaoGan(unittest.TestCase):
         self.assertEqual(sat[0][2:], (160, 166))
 
 
+class TestChayLaiGanAccChinh(unittest.TestCase):
+    def test_cho_hai_lan_neu_chua_sat(self):
+        luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
+        luong.tk_chinh = {"nhan_vat": "GaoDẻLâu"}
+        luong.in_log = lambda *_: None
+        luong.dung = type("E", (), {"wait": lambda *_: None})()
+        luong._kiem_tra_dung = lambda: None
+        game = type("G", (), {})()
+        san = iter((False, True))
+        chay_sat = []
+        with patch.object(luong, "_chuan_bi_giao_gan"), \
+                patch.object(luong, "_cho_san_sang_giao", side_effect=lambda *a, **k: next(san)), \
+                patch.object(luong, "_chay_sat_theo_chinh_neu_co_vi_tri",
+                             side_effect=lambda *a: chay_sat.append(1) or True):
+            luong._chay_lai_gan_acc_chinh(game, "ThỏLèKhe")
+        self.assertEqual(len(chay_sat), 1)
+
+
 class TestDangNhapLaiKhiDiss(unittest.TestCase):
     def _luong(self):
         luong = gac.GiaoAccChinhEngine.__new__(gac.GiaoAccChinhEngine)
@@ -337,7 +355,7 @@ class TestChayLaiGanKhiGiaoLoi(unittest.TestCase):
         phu = type("G", (), {})()
         luong.chinh = chinh
         luong._chuan_bi_giao_gan = lambda g, t: sat.append((t, 155, 173))
-        luong._cho_san_sang_giao = lambda *a, **k: None
+        luong._cho_san_sang_giao = lambda *a, **k: True
         luong._chay_lai_gan_acc_chinh(phu, "cosato11")
         self.assertTrue(any("chạy lại gần ThỏLèKhe" in d for d in logs))
         self.assertEqual(sat, [("cosato11", 155, 173)])

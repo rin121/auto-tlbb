@@ -12,12 +12,14 @@ from datetime import date
 import cau_hinh
 from auto_chuyen_sinh import chuan_hoa
 from giao_acc_chinh import GiaoAccChinhEngine, LoiGiaoAccChinh, MA_DONG_CUA_SO, _Dung
+from giao_dich_ngay import hop_le_hh_mm, parse_gio_chu
 from lua_game import LoiLua
 
 KHOA_CAI_DAT = "gop_acc_chinh"
 # loai_tru tạm không dùng: không loại vật phẩm theo tên.
 MAC_DINH = {"tai_khoan": "", "mat_khau": "", "nhan_vat": "", "loai_tru": "",
-            "danh_sach": "", "tien_trinh": {}, "xoay_vong_sau_gop": False}
+            "danh_sach": "", "tien_trinh": {}, "xoay_vong_sau_gop": False,
+            "gio_tu_dong": ""}
 # Luồng gộp đang chạy — xoay vòng giữ hwnd, không logout chéo.
 _luong_gop_hien_tai = None
 
@@ -30,6 +32,33 @@ def cai_dat():
 
 def luu_cai_dat(**thay_doi):
     cau_hinh.dat_chung({KHOA_CAI_DAT: dict(cai_dat(), **thay_doi)})
+
+
+def gio_gop_tu_dong(cd=None):
+    """(giờ, phút) từ cấu hình gộp; None nếu tắt hoặc sai định dạng."""
+    if cd is None:
+        cd = cai_dat()
+    chu = (cd.get("gio_tu_dong") or "").strip()
+    if not chu:
+        return None
+    return hop_le_hh_mm(chu) or parse_gio_chu(chu)
+
+
+def khoa_ngay_gop(gio):
+    h, m = gio
+    if m:
+        return f"ngay_gop_{h:02d}h{m:02d}"
+    return f"ngay_gop_{h:02d}h"
+
+
+def den_gio_gop_tu_dong(bay_gio, ngay_da_chay, gio):
+    """Đã qua mốc hôm nay và chưa chạy lịch gộp (một lần/ngày)."""
+    if not gio:
+        return False
+    if ngay_da_chay == bay_gio.date().isoformat():
+        return False
+    p = bay_gio.hour * 60 + bay_gio.minute
+    return p >= gio[0] * 60 + gio[1]
 
 
 def luong_gop_dang_chay():

@@ -73,6 +73,7 @@ CHU_DANG_ONLINE = "dang online"
 CHU_LOI_MANG = "kiem tra lai duong mang"
 CHU_MAY_CHU_BAN = "may chu dang ban"
 CHU_LIEN_TIEP_THAT_BAI = "lien tiep that bai"
+CHU_DANG_NHAP_KIEM_TRA_THAT_BAI = "dang nhap kiem tra that bai"
 GIAY_DONG_THONG_BAO_NGAY = 1
 # Sau mỗi lần gửi mã / đổi ảnh, hộp mã kiểm tra khóa nút 3 giây.
 GIAY_GIUA_HAI_LAN_NHAP_MA = 4
@@ -83,6 +84,17 @@ MAU_MA_MAU = re.compile(r"#[cegCEG][0-9a-fA-F]{6}|#[a-zA-Z]")
 
 class LoiDangNhap(Exception):
     pass
+
+
+class LoiCanMoLaiClient(LoiDangNhap):
+    """Hộp báo lỗi đăng nhập — tắt process và mở Game.exe mới ở lần thử sau."""
+
+
+def _thong_bao_can_tat_client_moi(chu_bo_dau):
+    return (
+        CHU_DANG_NHAP_KIEM_TRA_THAT_BAI in chu_bo_dau
+        or CHU_LIEN_TIEP_THAT_BAI in chu_bo_dau
+    )
 
 
 def _yeu_cau_proxy_broker_neu_can(ly_do, in_log):
@@ -746,6 +758,9 @@ class LuongDangNhap(threading.Thread):
                 self.in_log("Tài khoản chưa có nhân vật — tự chạy tạo nhân vật + nhận đồ / nâng cấp")
                 self.bao_trang_thai("Chuyển sang tạo nhân vật")
                 return
+            except LoiCanMoLaiClient as loi:
+                self.in_log(f"{loi} — tắt client, lần thử sau mở game mới")
+                self._tat_client_de_mo_lai()
             except (LoiDangNhap, LoiLua, OSError, psutil.Error) as loi:
                 self.in_log(f"Lần {lan}/{so_lan} thất bại: {loi}")
                 if _loi_co_the_do_proxy(str(loi)):
@@ -770,6 +785,16 @@ class LuongDangNhap(threading.Thread):
                 self._cho_retry_sau_diss = False
             self.dung.wait(giay_cho)
         self.bao_trang_thai("Tạm dừng: thất bại nhiều lần")
+
+    def _tat_client_de_mo_lai(self):
+        """Kill process hiện tại để lần đăng nhập sau không dùng lại client cũ."""
+        if self.pid and con_chay(self.pid):
+            tat_game(self.pid)
+        elif self.pid:
+            proxy_mang.nha(self.pid)
+        self.pid = None
+        _go_pid_dang_nhap(self.tai_khoan["ten_dang_nhap"])
+        nha_cac_client(self)
 
     def dang_nhap_mot_lan(self, lan, so_lan):
         self._da_gan_proxy = False
@@ -906,6 +931,8 @@ class LuongDangNhap(threading.Thread):
                         self.in_log(f"Nhân vật còn kẹt online trên server, chờ {GIAY_DONG_THONG_BAO_DANG_ONLINE} giây "
                                     "(game khóa nút Đóng) rồi bấm Đóng để đăng nhập lại")
                     chu_tb = bo_dau(thong_bao)
+                    if _thong_bao_can_tat_client_moi(chu_tb):
+                        raise LoiCanMoLaiClient(thong_bao.strip() or "Đăng nhập thất bại")
                     if _loi_co_the_do_proxy(thong_bao) or CHU_LIEN_TIEP_THAT_BAI in chu_tb:
                         _yeu_cau_proxy_broker_neu_can(thong_bao[:200], self.in_log)
                     if "ngat ket noi" in chu_tb and self.pid and proxy_mang.dang_di_proxy(self.pid):
@@ -992,7 +1019,10 @@ class LuongDangNhap(threading.Thread):
             self.in_log(f"Nhập mã kiểm tra {cd['ma_kiem_tra']}")
             return True
         if man == "thong_bao":
-            chu = bo_dau(noi_dung_thong_bao(lua))
+            thong_bao = noi_dung_thong_bao(lua)
+            chu = bo_dau(thong_bao)
+            if _thong_bao_can_tat_client_moi(chu):
+                raise LoiCanMoLaiClient(thong_bao.strip() or "Đăng nhập thất bại")
             dang_online = CHU_DANG_ONLINE in chu
             may_chu_ban = CHU_MAY_CHU_BAN in chu
             loi_mang = CHU_LOI_MANG in chu

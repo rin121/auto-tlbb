@@ -260,6 +260,23 @@ class TestTiepTucDangRoundSauGiao16h(unittest.TestCase):
         self.assertEqual(luong._xv_so_nhom, 5)
 
 
+class TestBoTkNhomOnlineThieu(unittest.TestCase):
+    """Hai NV online, acc thứ ba đã pop hàng chờ — không ghép cosato14 thay cosato13."""
+
+    DS = [{"ten_dang_nhap": f"cosato{i}"} for i in (10, 12, 13, 14)]
+
+    def test_uu_tien_cosato13_khong_cosato14(self):
+        ds = self.DS
+        tk10, tk12, tk13, tk14 = ds
+        tk_on = [tk10, tk12]
+        r = 1
+        them = [xv.ten_round("cosato13", r)]
+        hang = [tk14, tk13]
+        with patch.object(xv, "da_xong_hom_nay", return_value=False):
+            bo = xv.bo_tk_nhom_online_thieu(ds, tk_on, r, them, 3, hang_r=hang)
+        self.assertEqual([t["ten_dang_nhap"] for t in bo], ["cosato13"])
+
+
 class TestTuNhom1KhongGiuNhomOnline(unittest.TestCase):
     """XV-20: qua 0h / Làm mới danh sách / Chạy lại từ đầu thì đi từ nhóm 1 round 1, không giữ nhóm đang online."""
 
@@ -286,10 +303,39 @@ class TestTuNhom1KhongGiuNhomOnline(unittest.TestCase):
                          ["caychay14", "caychay16", "caychay24", "caychay25"])
         self.assertFalse(luong.tu_nhom_1)
 
-    def test_bat_dau_thuong_van_giu_nhom_online(self):
+    def test_tu_nhom_1_bo_tien_trinh_da_luu(self):
+        """Giao dịch 0h xong: không tiếp nhóm 6 đang dở, đi lại từ nhóm 1."""
+        ds = self.DS
+        tt = {
+            "so_nhom": 6,
+            "hang_cho": [list(reversed(ds)), list(reversed(ds)), list(reversed(ds))],
+            "r_dang": 2,
+            "dang_round": {"r": 2, "thanh_vien": ["caychay24", "caychay25"]},
+            "thu_lai": {},
+        }
+        with patch.object(xv, "cac_tai_khoan_dang_tich", return_value=list(ds)):
+            luong = xv.LuongXoayVong(queue.Queue(), 3, False, False, True, True, tu_nhom_1=True)
+        online = MagicMock(return_value=(2, [ds[2], ds[3]]))
+        with patch.object(xv.cau_hinh, "dat_chung", lambda d: None), \
+                patch.object(xv, "so_nguoi_mot_nhom", return_value=2), \
+                patch.object(xv, "da_xong_hom_nay", return_value=False), \
+                patch.object(xv, "doc_xv_tien_trinh", return_value=tt), \
+                patch.object(xv, "chon_round_online", online), \
+                patch.object(luong, "_ten_dang_online", return_value=["caychay244", "caychay255"]), \
+                patch.object(luong, "_neu_qua_ngay", return_value=True):
+            luong._mot_luot(xv.date.today())
+        online.assert_not_called()
+        self.assertEqual(luong._xv_so_nhom, 0)
+        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[0]],
+                         ["caychay14", "caychay16", "caychay24", "caychay25"])
+
+    def test_bat_dau_thuong_khong_keo_online_len_dau(self):
+        """Nhóm = 3 acc liền nhau trong tab; không chon_round_online khi không có nhóm dở đã lưu."""
         luong, online = self._mot_luot(False)
-        online.assert_called_once()
-        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[1]][:2], ["caychay24", "caychay25"])
+        online.assert_not_called()
+        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[0]][:2], ["caychay14", "caychay16"])
+        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[1]],
+                         ["caychay14", "caychay16", "caychay24", "caychay25"])
 
     def test_qua_0h_bat_tu_nhom_1(self):
         with patch.object(xv, "cac_tai_khoan_dang_tich", return_value=list(self.DS)):

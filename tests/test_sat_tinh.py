@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import cau_hinh
 import pho_ban_pmp as pb
+from auto_chuyen_sinh import chuan_hoa
 from chien_dau import ChienDau
 from pho_ban_pmp import PhoBanPMP
 
@@ -46,6 +47,8 @@ class TestLaSatTinhMap(unittest.TestCase):
     def test_la_sat_tinh(self):
         self.assertTrue(pb.la_sat_tinh(pb.MAP_SAT_TINH))
         self.assertTrue(pb.la_sat_tinh("lôi đài sinh tử"))
+        self.assertTrue(pb.la_sat_tinh("  LOI DAI SINH TU  "))
+        self.assertTrue(pb.la_sat_tinh("Lôi\u00a0đài sinh tử"))  # NBSP giữa từ
         self.assertFalse(pb.la_sat_tinh(pb.MAP_PMP))
 
 
@@ -168,6 +171,29 @@ class TestSatTinhDaRa(unittest.TestCase):
         quai.x, quai.y = 0, 0
         pb_inst._quanh = lambda: [("boss", quai)]
         self.assertFalse(pb_inst._sat_tinh_da_ra())
+
+    def test_khong_tinh_kho_vinh_trong_ban_kinh(self):
+        game = MagicMock()
+        pb_inst = PhoBanPMP(game, lambda *_: None)
+        cua = MagicMock()
+        cua.hp = 1
+        cua.x, cua.y = pb.DIEM_SAT_TINH
+        pb_inst._quanh = lambda: [(chuan_hoa("Khô Vinh Đại Sư"), cua)]
+        self.assertFalse(pb_inst._sat_tinh_da_ra())
+
+
+class TestTvConTrongGame(unittest.TestCase):
+    def test_cho_thong_tin_khi_con_cua_so(self):
+        from unittest.mock import MagicMock, patch
+        from xoay_vong import GIAY_TV_CHO_THONG_TIN, tv_con_trong_game
+        tv = MagicMock()
+        tv.hwnd = 12345
+        with patch("xoay_vong.win32gui.IsWindow", return_value=True):
+            self.assertTrue(tv_con_trong_game(tv, True, 1.0))
+            self.assertIsNone(tv.xv_luc_thong_tin_fail)
+            self.assertTrue(tv_con_trong_game(tv, False, 10.0))
+            self.assertTrue(tv_con_trong_game(tv, False, 10.0 + GIAY_TV_CHO_THONG_TIN - 0.5))
+            self.assertFalse(tv_con_trong_game(tv, False, 10.0 + GIAY_TV_CHO_THONG_TIN + 0.1))
 
 
 class TestLuongPmpSatTinh(unittest.TestCase):

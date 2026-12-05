@@ -247,7 +247,7 @@ def _khung_gia_lap(khung):
 def luc_bat_dau_khung(khung):
     """Thời điểm (time.time()) giờ tròn của khung (vd 21:00). Giờ tắt = mốc này + phút GAuto.
 
-    Bật GAuto lúc nhân vật tới map (từ phút 57), không chờ mốc này.
+    Ra map từ phút 57. Bấm GAuto đúng mốc này, không bấm lúc vừa tới map.
     """
     if khung and khung[0] == "gia_lap":
         gia = _khung_gia_lap(khung)

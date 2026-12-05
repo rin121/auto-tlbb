@@ -37,7 +37,7 @@ from collections import namedtuple
 from datetime import date
 
 import cau_hinh
-from auto_chuyen_sinh import chuan_hoa
+from auto_chuyen_sinh import chuan_hoa, cung_map
 from bang_ma_viscii import giai_ma
 from chien_dau import (KY_NANG_KY_THUAT, KY_NANG_VE_THANH, MA_XUONG_THU, ChienDau, LoiChienDau, khoang_cach,
                        ma_co_ky_nang, ma_dung_ky_nang_theo_dinh_nghia)
@@ -562,8 +562,26 @@ def la_map_trong_pho_ban(ten_map):
     return chuan_hoa(ten_map or "") in {chuan_hoa(MAP_PMP), chuan_hoa(MAP_SAT_TINH)}
 
 
+def _ten_map_sat_tinh_chuan(ten_map):
+    """Chuẩn hóa tên map lôi đài (bỏ dấu, khoảng thừa, ký tự vô hình) để so khớp client / VM."""
+    if not ten_map:
+        return ""
+    import unicodedata
+    chu = unicodedata.normalize("NFC", str(ten_map))
+    chu = re.sub(r"[\u200b-\u200d\ufeff\xa0]", " ", chu)
+    chu = re.sub(r"\s+", " ", chu).strip()
+    return bo_dau(chu)
+
+
 def la_sat_tinh(ten_map):
-    return chuan_hoa(ten_map or "") == chuan_hoa(MAP_SAT_TINH)
+    if not ten_map:
+        return False
+    if cung_map(ten_map, MAP_SAT_TINH):
+        return True
+    # Một số client trả UTF-8 đúng chữ nhưng khác NFC/VISCII với chuỗi trong code → vẫn nhận.
+    c = _ten_map_sat_tinh_chuan(ten_map)
+    mau = _ten_map_sat_tinh_chuan(MAP_SAT_TINH)
+    return c == mau or ("loi dai" in c and "sinh tu" in c)
 
 
 # NPC cửa lôi đài (tên không đỏ). Sát Tinh ra thì tên đỏ, đánh được.
@@ -2850,40 +2868,55 @@ class PhoBanPMP:
 
     def _sat_tinh_da_ra(self):
         """Có Sát Tinh còn sống quanh giữa lôi đài (Khô Vinh Đại Sư ở cửa nằm ngoài vùng này)."""
-        return any(d.hp > 0 and khoang_cach((d.x, d.y), DIEM_SAT_TINH) <= BAN_KINH_SAT_TINH + 2
-                   for _, d in self._quanh())
+        for ten, d in self._quanh():
+            if d.hp <= 0 or la_npc_cua_sat_tinh(ten):
+                continue
+            if khoang_cach((d.x, d.y), DIEM_SAT_TINH) <= BAN_KINH_SAT_TINH + 2:
+                return True
+        return False
+
+    def _chay_ve_giua_sat_tinh(self, luc_chay):
+        """Đội trưởng chạy AutoRun tới giữa lôi đài; trả lại thời điểm vừa gọi (hoặc cũ)."""
+        bay_gio = time.time()
+        if bay_gio - luc_chay < GIAY_CHAY_LAI:
+            return luc_chay
+        tt = self._tt()
+        if not tt or not la_sat_tinh(tt.get("map")):
+            return luc_chay
+        if khoang_cach((tt["x"], tt["y"]), DIEM_SAT_TINH) <= KHOANG_TOI_DIEM:
+            return luc_chay
+        self.game.lua.chay(f"AutoRunToTarget({DIEM_SAT_TINH[0]}, {DIEM_SAT_TINH[1]})")
+        return bay_gio
 
     def _dan_doi_toi_giua(self):
         """Vào lôi đài: chờ đội viên tới, bấm Theo đội, dẫn cả đội tới giữa; thấy Sát Tinh ra thì mới bỏ theo."""
         if self.doi:
             self.doi.dat_buoc(1, "di", (), None)
         self.dat_vung_danh(None)
+        luc_chay = 0.0
         if self.doi and not self._sat_tinh_da_ra():
             self._mo_ta("Sát Tinh: chờ đội viên vào lôi đài")
             het_han = time.time() + GIAY_CHO_DOI_VIEN_TOI_MAP
             while time.time() < het_han and not all(la_sat_tinh(m) for m in self.doi.map_doi_vien().values()):
                 self._kiem_tra()
                 self.doi.lam_moi()
+                luc_chay = self._chay_ve_giua_sat_tinh(luc_chay)
                 thieu = [ten for ten, m in self.doi.map_doi_vien().items() if not la_sat_tinh(m)]
                 if thieu:
                     self._mo_ta(f"Sát Tinh: chờ {', '.join(thieu)} vào lôi đài")
                 time.sleep(GIAY_CHO_GOM_DOI_RETRY)
             self._cho_load_map(MAP_SAT_TINH)
+            luc_chay = self._chay_ve_giua_sat_tinh(luc_chay)
             self._theo_doi(DIEM_SAT_TINH)
         self._mo_ta("Sát Tinh: dẫn đội tới giữa lôi đài, chờ Sát Tinh ra")
         het_han = time.time() + GIAY_CHO_SAT_TINH_RA
-        luc_chay = 0.0
         while not self._sat_tinh_da_ra():
             self._kiem_tra()
             m = self._map()
             if m and not la_sat_tinh(m):
                 return
-            tt = self._tt()
+            luc_chay = self._chay_ve_giua_sat_tinh(luc_chay)
             bay_gio = time.time()
-            if tt and khoang_cach((tt["x"], tt["y"]), DIEM_SAT_TINH) > KHOANG_TOI_DIEM \
-                    and bay_gio - luc_chay >= GIAY_CHAY_LAI:
-                self.game.lua.chay(f"AutoRunToTarget({DIEM_SAT_TINH[0]}, {DIEM_SAT_TINH[1]})")
-                luc_chay = bay_gio
             if bay_gio >= het_han:
                 self.in_log(f"{self.ten}: Sát Tinh {GIAY_CHO_SAT_TINH_RA} giây chưa thấy Sát Tinh ra, bỏ theo đội")
                 break
@@ -3034,8 +3067,9 @@ class PhoBanPMP:
             finally:
                 if self.doi:
                     self.doi.npc_gom = None
-        if not la_sat_tinh(self._map()):
-            raise LoiPhoBan(f"đang ở [{self._map()}], không phải {MAP_SAT_TINH}")
+        map_hien = self._map()
+        if not la_sat_tinh(map_hien):
+            raise LoiPhoBan(f"đang ở [{map_hien}], không phải {MAP_SAT_TINH}")
         self._danh_sat_tinh()
         giay = time.time() - bat_dau
         moi = self._sua_dem([self.ten], st_vong=lambda v: v + 1)[0]

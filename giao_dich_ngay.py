@@ -3,6 +3,7 @@ Nút "Giao dịch ngay" khi không chạy xoay vòng: nhân vật đang chạy t
 đang trong auto, túi có đồ mới nhặt (so với ảnh túi gốc trong ngày, giao_dich.anh_tui_goc) thì tạm dừng auto, chạy tới
 trưởng nhóm giao đồ, xong bật lại auto như cũ. Không ai có đồ mới thì bỏ qua, không tạm dừng auto.
 """
+import re
 import threading
 import traceback
 
@@ -26,6 +27,46 @@ KHOA_MOC_GIAO_2 = "gac_moc_giao_2"
 MAC_DINH_MOC_GIAO = ((16, 0), (0, 0))
 CAC_GIO_GIAO_HANG_NGAY = MAC_DINH_MOC_GIAO
 GIO_GIAO_HANG_NGAY = MAC_DINH_MOC_GIAO[0]
+
+
+_RE_HH_MM = re.compile(r"^(\d{1,2}):(\d{2})$")
+
+
+def hop_le_hh_mm(chu):
+    """Ô nhập UI: bắt buộc HH:MM (vd. 16:00). Chuỗi trống → None (tắt lịch)."""
+    chu = (chu or "").strip()
+    if not chu:
+        return None
+    khop = _RE_HH_MM.match(chu)
+    if not khop:
+        return None
+    try:
+        h, m = int(khop.group(1)), int(khop.group(2))
+    except ValueError:
+        return None
+    if not (0 <= h < 24 and 0 <= m < 60):
+        return None
+    return h, m
+
+
+def chuoi_gio_nhap_dang_go(chu):
+    """Chuẩn hóa đang gõ trong ô HH:MM: `0000` → `00:00`, `2330` → `23:30`."""
+    chu = (chu or "").strip()
+    if not chu:
+        return ""
+    if ":" in chu:
+        phan = chu.split(":", 1)
+        h = re.sub(r"\D", "", phan[0])[:2]
+        m = re.sub(r"\D", "", phan[1] if len(phan) > 1 else "")[:2]
+        if not h and not m:
+            return ""
+        if not m:
+            return h
+        return f"{h}:{m}"
+    chu_so = re.sub(r"\D", "", chu)[:4]
+    if len(chu_so) <= 2:
+        return chu_so
+    return f"{chu_so[:2]}:{chu_so[2:]}"
 
 
 def parse_gio_chu(chu):
@@ -102,6 +143,11 @@ def het_khung_giao(bay_gio, gio=GIO_GIAO_HANG_NGAY, phut_khung=PHUT_KHUNG_GIAO):
         return p >= ket
     sang = ket - 24 * 60
     return sang <= p < bat
+
+
+def trong_khung_lam_moi_0h_xv(bay_gio, phut_khung=PHUT_KHUNG_GIAO):
+    """0h00–0h49: làm mới danh sách xoay vòng (độc lập mốc giao 23h / 16h)."""
+    return bay_gio.hour == 0 and bay_gio.minute < phut_khung
 
 
 def den_gio_giao_hang_ngay(bay_gio, ngay_da_chay, gio=GIO_GIAO_HANG_NGAY):

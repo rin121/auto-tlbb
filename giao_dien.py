@@ -21,7 +21,8 @@ Cách chạy: bấm đúp chay_auto.bat, hoặc
 - Tab "Tạo nhân vật": bấm Tạo nhân vật trong game thì auto tự nhập mã kiểm tra (tao_nhan_vat.py).
 - Tab "Tiện ích": vứt rác (vut_rac.py), auto duyệt popup hỏi xác nhận (tu_duyet.py),
   tự mua và dùng Thiên Linh Đan / Càn Khôn Hồ khi hết hiệu ứng (tu_dung_vat_pham.py),
-  tự dùng Phiếu KNB trong túi (tu_dung_phieu_knb.py), auto chat Thế giới
+  tự dùng Phiếu KNB trong túi (tu_dung_phieu_knb.py), rút ngọc từ Thiên Cơ Cẩm Nang (rut_ngoc_tccn.py),
+  auto chat Thế giới
   (chat_the_gioi.py), auto click F1-F10 (auto_click.py, cài riêng nhân vật đang chọn).
 - Tab "Chiến đấu": tự đánh quái, cài riêng cho nhân vật đang chọn (chien_dau.py).
 - Tab "Phó bản": tự về Đại Lý và đi Phiêu Miễu Phong một mình hoặc tổ đội (đội trưởng dẫn các đội viên trong auto),
@@ -72,11 +73,11 @@ from cua_so_game import (an_cua_so, bat_dpi_awareness, cac_cua_so_da_an, duy_tri
 from dang_nhap import LoiDangNhap, LuongDangNhap, chuoi_lua, client_dang_dang_nhap, con_chay
 import dang_ky_tai_khoan
 import proxy_mang
-import proxy_broker_ui
 from game_api import Game
 from giao_acc_chinh import (LoiGiaoAccChinh, LuongGiaoAccChinh, cai_dat as cai_dat_giao_acc_chinh,
                             luu_cai_dat as luu_giao_acc_chinh, nen_bat_lai_sau_loi)
 from gop_acc_chinh import (LuongGopAccChinh, cai_dat as cai_dat_gop_acc_chinh,
+                           den_gio_gop_tu_dong, gio_gop_tu_dong, khoa_ngay_gop,
                            luu_cai_dat as luu_gop_acc_chinh, parse_danh_sach)
 from rut_ngoc_tccn import (MANH_MOT_VIEN, SO_VIEN_TOI_DA, LuongRutNgoc, cai_dat as cai_dat_rut_ngoc,
                            dung_quy_doi_vien, liet_ke_tccn_cho_ui, luu_cai_dat as luu_rut_ngoc,
@@ -108,15 +109,16 @@ from su_kien_ac_tac import (HUB_CUA_MAP as HUB_CUA_MAP_AC_TAC, MO_TA as MO_TA_AC
 import gauto_ac_tac
 from giao_dich import anh_tui_goc
 from giao_dich_ngay import (KHOA_MOC_GIAO_1, KHOA_MOC_GIAO_2, LuongGiaoDichNgay, cac_gio_giao_hang_ngay,
-                            chon_moc_giao, chuoi_gio, het_khung_giao, het_gio_cho_pho_ban, khoa_moc_giao,
-                            mo_ta_khung_giao, nhan_moc_giao, parse_gio_chu)
+                            chon_moc_giao, chuoi_gio, chuoi_gio_nhap_dang_go, het_khung_giao,
+                            het_gio_cho_pho_ban, hop_le_hh_mm, khoa_moc_giao, mo_ta_khung_giao, nhan_moc_giao,
+                            parse_gio_chu, trong_khung_lam_moi_0h_xv)
 from moi_nhom import SO_NGUOI_TOI_DA, doc_nhom, doc_xung_quanh, xu_ly_nhom
 from nhat_do import NhatDo
 from nang_cap_nhan_vat import LuongNangCapOnline
 from nhan_vat_moi import LuongTaoNhanVat, doc_danh_sach
 from xoay_vong import (SO_NGUOI_CHO_PHEP_GOP_SONG_SONG, SO_NGUOI_MOT_NHOM_TOI_DA, SO_ROUND_TOI_DA, LuongXoayVong,
-                       cac_tai_khoan_dang_tich, co_the_gop_song_song_xv, dat_nv_user_tat_auto, nhom_dang_online,
-                       xoa_xv_tien_trinh)
+                       cac_tai_khoan_dang_tich, cap_nhat_moc_loi_giao, co_the_gop_song_song_xv, dat_nv_user_tat_auto,
+                       nen_bat_xoay_sau_dung_yen, nen_bo_giao_vi_ket, nhom_dang_online, xoa_xv_tien_trinh)
 from tao_nhan_vat import dang_hoi_ma_kiem_tra, giai_ma_kiem_tra
 from tu_dung_vat_pham import TuDungCanKhonHo, TuDungX2
 from tu_dung_phieu_knb import (CHE_DO_F, CHE_DO_TUI, LuongDungPhieuKNB, cai_dat as cai_dat_dung_phieu_knb,
@@ -1073,7 +1075,7 @@ class LuongNhanVat(threading.Thread):
 
     def xu_ly_gauto_ac_tac(self, tt, cai_dat, at):
         """
-        AutoHoc đưa đội trưởng tới map Ác Tặc; khi đã tới map thì bật Ác Tặc GAuto chỉ cho đội trưởng (vd. caychay28).
+        AutoHoc đưa đội trưởng tới map Ác Tặc trước giờ (3 phút). Đúng giờ tròn mới bấm GAuto cho đội trưởng.
         """
         truong, thanh_vien = self.truong_ac_tac_trong_auto()
         khung = khung_hien_tai(at) or self.ac_tac.gauto_khung
@@ -1122,7 +1124,13 @@ class LuongNhanVat(threading.Thread):
                 return True
             self.truong_ac_tac = truong.doi_ac_tac
             if self.truong_ac_tac is None:
-                self.trang_thai["mo_ta"] = f"{MO_TA_AC_TAC}: chờ đội trưởng {truong.ten} ra map"
+                map_truong = self._map_cua_luong(truong)
+                if map_dich and cung_ten_map(map_truong, map_dich) and not (truong.ac_tac.gauto_het_luc > time.time()):
+                    gio = datetime.fromtimestamp(luc_bat_dau_khung(khung))
+                    self.trang_thai["mo_ta"] = (
+                        f"{MO_TA_AC_TAC} (GAuto): đã tới {map_dich}, chờ {gio:%H:%M} mới bấm GAuto")
+                else:
+                    self.trang_thai["mo_ta"] = f"{MO_TA_AC_TAC}: chờ đội trưởng {truong.ten} ra map"
                 return True
             loai, gia_tri = buoc_doi_vien(self.game, self.truong_ac_tac, tt, self.ac_tac_state, at=at)
             if loai == "di":
@@ -1195,6 +1203,16 @@ class LuongNhanVat(threading.Thread):
                 return True
             self.doi_ac_tac = None
             if self.ac_tac.gauto_khung != khung:
+                moc = luc_bat_dau_khung(khung)
+                if time.time() < moc:
+                    gio = datetime.fromtimestamp(moc)
+                    if self.ac_tac_state.get("cho_gio_gauto") != khung:
+                        self.ac_tac_state["cho_gio_gauto"] = khung
+                        self.in_log(f"{self.ten}: {MO_TA_AC_TAC} — đã tới {map_dich}, "
+                                    f"chờ {gio:%H:%M} mới bấm GAuto")
+                    self.trang_thai["mo_ta"] = (
+                        f"{MO_TA_AC_TAC} (GAuto): đã tới {map_dich}, chờ {gio:%H:%M} mới bấm GAuto")
+                    return True
                 try:
                     hwnd_ql = gauto_ac_tac.tim_cua_so_quan_ly(at["duong_dan_gauto"])
                     tieu_de_ql = gauto_ac_tac.tom_tat_cua_so(hwnd_ql)
@@ -1923,6 +1941,17 @@ class UngDung:
         self.vip_chon = {}
         self._vip_hang = []
         self.luong_giao_dich_ngay = None
+        # Đứng yên sau giao dịch lỗi: 10 phút không việc thì tự bật xoay vòng (ô «giao xong thì xoay vòng»).
+        self._tung_co_viec = False
+        self._nguoi_dung_xv = False
+        self._luc_dung_yen = None
+        self._luc_log_giao = None
+        self._giao_vua_song = False
+        self._luc_loi_giao = None
+        self._moc_tien_giao = None
+        self._xv_sau_dung_giao = False
+        self._da_bao_dung_yen_kh = False
+        self._da_bao_dung_yen_tk = False
         dat_phien_xoay_vong(False)
         self.tai_khoan_tam_dung = set()
         self.trang_thai_tai_khoan = {}
@@ -1951,7 +1980,12 @@ class UngDung:
         root.title(TIEU_DE)
         root.report_callback_exception = lambda *loi: self.in_log(
             "Lỗi giao diện:\n" + "".join(traceback.format_exception(*loi)))
-        ttk.Style().configure("Treeview", rowheight=int(22 * self.he_so))
+        style = ttk.Style()
+        style.configure("Treeview", rowheight=int(22 * self.he_so))
+        co_tieu_de = max(9, int(round(9 * self.he_so)))
+        font_tieu_de = ("Segoe UI", co_tieu_de, "bold")
+        style.configure("TLabelframe.Label", font=font_tieu_de)
+        style.configure("TNotebook.Tab", font=font_tieu_de)
 
         self.bien_thanh_trang_thai = tk.StringVar()
         ttk.Label(root, textvariable=self.bien_thanh_trang_thai, relief="sunken", padding=(6, 2)).pack(
@@ -2463,9 +2497,6 @@ class UngDung:
         ttk.Combobox(dong, textvariable=self.bien_cs_hang_truoc, values=CAC_HANG_TUI, state="readonly",
                      width=4).pack(side="left", padx=4)
         ttk.Label(dong, text="trong túi").pack(side="left")
-        ttk.Label(khung_cs, text="Không tích thì đứng ở map nào cũng dùng ô 1,1 ngay. Các config level / map / hàng "
-                                 "ở ngay bên dưới.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         khung_moc = ttk.LabelFrame(tab, text="Config dịch chuyển theo level", padding=6)
         khung_moc.pack(fill="x", pady=(6, 0))
@@ -2474,10 +2505,6 @@ class UngDung:
         self.cac_moc = []
         ttk.Button(khung_moc, text="+ Thêm config", command=lambda: self.them_moc(
             {"level": 1, "map": "", "hang_vat_pham_dich_chuyen": 5})).pack(anchor="w", pady=(4, 0))
-        ttk.Label(khung_moc, text="Đúng level thì auto kiểm tra map của dòng đó. Nếu đang ở đúng map rồi thì "
-                                  "không dùng vật phẩm; chưa ở map đó thì auto dùng vật phẩm lần lượt ở các ô cột "
-                                  "1 tới 5 của hàng đã chọn. Dòng \"Bị PK\" giữ nguyên như trước.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
         khung_diem = ttk.LabelFrame(tab, text="Tự cộng điểm tiềm năng (bảng Alt+C)", padding=6)
         khung_diem.pack(fill="x", pady=(6, 0))
@@ -2498,10 +2525,6 @@ class UngDung:
                         variable=self.bien_dung_hop_point,
                         command=lambda: self._luu_ngay(self.bien_dung_hop_point, self._sua_cong_diem,
                                                        "tự dùng Hộp Point")).pack(anchor="w", pady=(4, 0))
-        ttk.Label(khung_diem, text="Tích nhiều chỉ số thì chia đều: mỗi 1000 điểm cho lần lượt từng chỉ số (giống bấm "
-                                   "\"+\" ở bảng Alt+C), còn dưới 1000 điểm thì chờ đủ. Dùng Hộp Point xong auto cộng "
-                                   "luôn điểm nhận được.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
         nut = ttk.Frame(tab)
         nut.pack(fill="x", pady=(8, 0))
@@ -2585,15 +2608,9 @@ class UngDung:
                 row=so // 3, column=so % 3, sticky="w", padx=(0, 16), pady=1)
             if ten in tab_an:
                 so_tay.hide(tab)
-        ttk.Label(khung, text="Bỏ tích để ẩn tab khỏi thanh tab (auto vẫn chạy như cũ, chỉ ẩn giao diện). "
-                              "Tab Cài đặt luôn hiện.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=len(cac_tab) // 3 + 1, column=0, columnspan=3, sticky="w", pady=(4, 0))
 
     def _tao_tab_kich_hoat(self, so_tay):
         tab = self._tab_cuon(so_tay, "Kích hoạt")
-        ttk.Label(tab, text="Mã máy (HWID) — gửi cho admin qua Zalo để nhận file license.dat:",
-                  wraplength=self.px(DOAN_WRAP_GHI_CHU)).pack(anchor="w")
         dong = ttk.Frame(tab)
         dong.pack(fill="x", pady=(6, 4))
         self.bien_hwid_kich_hoat = tk.StringVar(value=kich_hoat.doc_hwid())
@@ -2609,14 +2626,6 @@ class UngDung:
         ttk.Button(nut, text="Chọn file license.dat…", command=self._chon_license_kich_hoat).pack(side="left")
         ttk.Button(nut, text="Kiểm tra lại", command=self._cap_nhat_trang_thai_kich_hoat).pack(side="left", padx=(8, 0))
 
-        ttk.Label(
-            tab,
-            text=f"Sau khi nhận license.dat, đặt file cạnh AutoHoc.exe hoặc bấm «Chọn file».\n"
-                 f"Liên hệ Zalo {kich_hoat.LIEN_HE_ZALO} (cùng số hỗ trợ bản dùng thử).",
-            foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w")
-        if not kich_hoat.bat_buoc_kich_hoat():
-            ttk.Label(tab, text="Bản đang chạy từ code / không bắt buộc kích hoạt — vẫn có thể thử license tại đây.",
-                      foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU)).pack(anchor="w", pady=(8, 0))
         self._cap_nhat_trang_thai_kich_hoat()
 
     def _sao_chep_hwid_kich_hoat(self):
@@ -2664,12 +2673,8 @@ class UngDung:
         self._keo_dai_duoc(self.ds_map, "ds_map", cha=tab, after=khung_map)
         self.nap_ds_map()
 
-        self.nhan_config = ttk.Label(tab, text="Danh sách này dùng cho các ô chọn map ở tab Chuyển sinh",
-                                     font=("Segoe UI", 9, "bold"))
+        self.nhan_config = ttk.Label(tab, text="", font=("Segoe UI", 9, "bold"))
         self.nhan_config.pack(anchor="w", pady=(8, 0))
-        ttk.Label(tab, text="Thêm / xóa map ở đây để các ô chọn map trong tab Chuyển sinh có sẵn danh sách. "
-                            "Các config level nằm ngay trong tab Chuyển sinh.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
     def cac_map(self):
         return cau_hinh.chung()["danh_sach_map"]
@@ -2752,34 +2757,6 @@ class UngDung:
             sb.bind("<FocusOut>", lambda _e: self.luu_cai_dat_fps())
             sb.bind("<Return>", lambda _e: self.luu_cai_dat_fps())
         mac = cai_dat_game.FPS_MAC_DINH
-        ttk.Label(
-            tab,
-            text=(
-                f"Giới hạn: rộng {cai_dat_game.DO_PHAN_GIAI_RONG_MIN}–{cai_dat_game.DO_PHAN_GIAI_RONG_MAX}, "
-                f"cao {cai_dat_game.DO_PHAN_GIAI_CAO_MIN}–{cai_dat_game.DO_PHAN_GIAI_CAO_MAX} "
-                f"(mặc định {cai_dat_game.DO_PHAN_GIAI_RONG_MAC_DINH}×{cai_dat_game.DO_PHAN_GIAI_CAO_MAC_DINH}); "
-                f"mỗi ô FPS {cai_dat_game.FPS_MIN}–{cai_dat_game.FPS_MAX} "
-                f"(mặc định {mac['fps_max']} / {mac['fps_front']} / {mac['fps_back']}). "
-                "Không cần nút Lưu: đổi số rồi Tab/click ra hoặc Enter — tự ghi cau_hinh.json; "
-                "nếu đã bật «Tự scale…» hoặc «Giảm đồ họa + FPS» và nhân vật đang trong game thì áp lại ngay."
-            ),
-            foreground="gray",
-            wraplength=self.px(DOAN_WRAP_GHI_CHU),
-            justify="left",
-        ).pack(anchor="w", pady=(2, 0))
-        ttk.Label(tab, text="Âm thanh: như Duyệt Cài đặt âm thanh. Đồ họa: như Duyệt Thiết lập hiển thị (Thấp/Không, "
-                            "tắt địa hình/nhân vật cao cấp, số mô hình) + các biến View_* (hiệu ứng, thời tiết…) "
-                            "trong game và trong Bin/System.cfg, Accounts/*.pfc trước khi mở Game.exe; "
-                            "System_MaxFPS* (FPS nền thấp khi mất focus hoặc ẩn cửa sổ AutoHoc). "
-                            "Không đổi gamma, chất lượng màu 16 bit (yszl), đồng bộ dọc. "
-                            "Scale độ phân giải: ô rộng × cao (vd 800×600, 1024×768); ghi View_Resoution + bỏ "
-                            "FULLSCREEN (cfg trước khi mở game), áp Lua và thu cửa sổ client; độ phân giải render "
-                            "đôi khi cần vào lại game. Cửa sổ nhỏ hơn = ít pixel vẽ hơn (nhẹ GPU/VRAM, tiết kiệm "
-                            "một phần CPU khi nhiều cửa sổ). Tắt tùy chọn thì không tự bật lại. Game đang mở trước "
-                            "khi bật: bật lại checkbox hoặc vào lại game. "
-                            "Tắt hết hiệu ứng: ép áp lại ViewSetup + View_* mỗi ~10 giây và khi đổi map "
-                            "(thần khí / trang phục gắn particle phía server có thể vẫn sáng nhẹ).",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
         self._tao_khung_telegram(tab)
 
     def _tao_khung_telegram(self, tab):
@@ -2819,14 +2796,6 @@ class UngDung:
             nut, text="Mã máy mới (clone VM)",
             command=self._lam_moi_id_may_telegram,
         ).pack(side="left", padx=(8, 0))
-        ttk.Label(
-            khung,
-            text="Người dùng: điền 3 ô → bấm «Kết nối ngay» (tự bật gửi, lưu, gửi thử). "
-                 "Clone/copy cấu hình sang VM khác: mỗi VM bấm «Mã máy mới» một lần rồi Kết nối ngay. "
-                 "Địa chỉ do admin gửi (IP hoặc https://….trycloudflare.com); mã trùng trên máy chủ. "
-                 "Máy chủ: bấm «Chạy bot quản lý» một lần, giữ cửa sổ CMD mở.",
-            foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left",
-        ).pack(anchor="w", pady=(4, 0))
         self.nhan_tele_da_luu = ttk.Label(khung, text="", foreground="gray")
         self.nhan_tele_da_luu.pack(anchor="w")
 
@@ -3233,14 +3202,9 @@ class UngDung:
                                      postcommand=self._nap_ds_key)
         self.chon_key.pack(side="left", padx=4)
         self.chon_key.bind("<<ComboboxSelected>>", lambda _: self.luu_chien_dau())
-        ttk.Label(phu, text="để trống = trưởng nhóm ở tab Nhóm", foreground="gray").pack(side="left", padx=4)
         o_tich(5, "dung_skill_pet", "Dùng Skill Pet")
-        phu = o_tich(6, "xuong_thu", "Xuống thú cưỡi")
-        ttk.Label(phu, text="khi bắt đầu đánh (thành thị không có quái nên không xuống)",
-                  foreground="gray").pack(side="left")
-        phu = o_tich(7, "nhat_do", "Tự nhặt túi đồ")
-        ttk.Label(phu, text="khi không có buff Càn Khôn Hồ: chạy tới túi đồ trong bán kính đánh rồi nhặt",
-                  foreground="gray").pack(side="left")
+        o_tich(6, "xuong_thu", "Xuống thú cưỡi")
+        o_tich(7, "nhat_do", "Tự nhặt túi đồ")
         khung_tu_danh = khung
 
         self.khung_buff = khung = ttk.LabelFrame(tab, text="Nga My - Buff máu", padding=8)
@@ -3253,11 +3217,6 @@ class UngDung:
         o.pack(side="left", padx=4)
         o.bind("<Return>", lambda _: self.luu_chien_dau())
         ttk.Label(dong, text="% máu").pack(side="left")
-        ttk.Label(khung, text=f"Chọn người máu thấp nhất (người cùng nhóm hoặc trong danh sách đồng minh đang thấy "
-                              f"được, hoặc mình) rồi dùng thẳng "
-                              f"kỹ năng {TEN_KY_NANG_BUFF_MAU}; không có kỹ năng này thì bấm F{PHIM_BUFF_DU_PHONG}. "
-                              "Chạy cả khi không bật Tự động đánh.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
         self.khung_tu_danh = khung_tu_danh
 
         khung = ttk.LabelFrame(tab, text="Trân thú", padding=8)
@@ -3271,28 +3230,16 @@ class UngDung:
         o.pack(side="left", padx=4)
         o.bind("<Return>", lambda _: self.luu_chien_dau())
         ttk.Label(dong, text="thì bấm Ăn").pack(side="left")
-        ttk.Label(khung, text="Trân thú chưa xuất chiến thì gọi ra (có nhiều con thì gọi con cấp cao nhất). Hoan hỉ "
-                              "dưới mức đặt thì bấm Ăn tới khi đủ (cả khi trân thú đang xuất chiến). Chạy cả khi "
-                              "không bật Tự động đánh.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
         khung = ttk.LabelFrame(tab, text="Tăng cấp", padding=8)
         khung.pack(fill="x", pady=(6, 0))
         ttk.Checkbutton(khung, text="Tự Động Tăng Cấp", variable=self.bien_cd["tu_tang_cap"],
                         command=self.luu_chien_dau).pack(anchor="w")
-        ttk.Label(khung, text="Đủ kinh nghiệm thì tự bấm Thăng cấp (như nút ở bảng nhân vật Alt+C). Mặc định bật cho "
-                              "mọi nhân vật; chạy cả khi không tích ô Auto / không bật Tự động đánh.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
         khung = ttk.LabelFrame(tab, text="Hồi máu", padding=8)
         khung.pack(fill="x", pady=(6, 0))
         ttk.Checkbutton(khung, text=f"Máu dưới {PHAN_TRAM_VE_TRI_LIEU}% thì tự về Đại Lý trị liệu",
                         variable=self.bien_cd["ve_tri_lieu"], command=self.luu_chien_dau).pack(anchor="w")
-        ttk.Label(khung, text="Còn sống mà máu dưới 20%: bấm kỹ năng Quay về Đại Lý thành, rồi tới NPC Trị Liệu "
-                              "(163, 147) chọn «Trị liệu». Mặc định bật cho mọi nhân vật. Không về khi đang trong "
-                              "phó bản (Phiêu Miểu Phong, Lôi đài sinh tử, Tặc Khấu) hoặc đang theo đội / đi Ác Tặc. "
-                              "Đã ở Đại Lý thì chỉ trị liệu, không bấm Về thành.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
         khung = ttk.LabelFrame(tab, text="Khi bật PK đội / PK cá nhân", padding=8)
         khung.pack(fill="x", pady=(6, 0))
@@ -3307,9 +3254,6 @@ class UngDung:
         o.pack(side="left", padx=4)
         o.bind("<Return>", lambda _: self.luu_chien_dau())
         ttk.Label(dong, text=f"% thì dùng {TEN_KY_NANG_AN_DON}").pack(side="left")
-        ttk.Label(khung, text=f"Đang ẩn thân thì không đánh / buff (sẽ bị lộ), chờ máu hồi tới "
-                              f"{MAU_HET_AN_THAN * 100:.0f}% hoặc hết ẩn thân rồi đánh tiếp.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w")
 
         khung = ttk.LabelFrame(tab, text="Đồng minh - không PK (dùng chung cho mọi nhân vật)", padding=8)
         khung.pack(fill="x", pady=(6, 0))
@@ -3326,24 +3270,6 @@ class UngDung:
         nut.pack(fill="x", pady=(8, 0))
         ttk.Button(nut, text="Lưu", command=self.luu_chien_dau).pack(side="left")
         ttk.Button(nut, text="Áp dụng cho tất cả", command=self.ap_dung_chien_dau_tat_ca).pack(side="left", padx=4)
-        ttk.Label(tab, text="Chỉ đánh khi nhân vật được tích ô Auto trong danh sách phía trên. "
-                            "Tự động đánh: chọn quái gần nhất trong bán kính rồi đánh, chết thì sang con khác. "
-                            "Quanh [x,y]: chỉ đánh quái quanh điểm đó (cùng map), hết quái thì chạy về điểm. "
-                            "Dùng F1 / Tự dùng kỹ năng: khi đang đánh, mỗi giây bấm một ô, lần lượt F1 rồi các ô "
-                            "F2-F10 đã tích (game không cho biết kỹ năng hồi chưa, ô chưa hồi thì bỏ qua lượt đó). "
-                            "Đánh theo Key: đánh đúng con quái mà "
-                            "nhân vật Key (trưởng nhóm) đang chọn, không xét bán kính; Key chưa chọn quái thì đánh "
-                            "nốt con đang đánh rồi chờ; Key không có trong auto hoặc khác map thì tự đánh như "
-                            "thường. Lùa Quái: đánh mỗi con một cái cho chúng đuổi theo, gom đủ số con rồi mới "
-                            "đánh (nên để kỹ năng đánh lan ở F1). Dùng Skill Pet: dùng kỹ năng của trân thú đang "
-                            "xuất chiến. NPC bị bỏ qua. Khi bật PK: thấy người chơi là đánh người, ưu tiên người "
-                            "trưởng nhóm đang đánh, rồi kẻ đang đánh mình, rồi kẻ đang đánh người cùng nhóm, rồi "
-                            "người chơi gần nhất; không đánh người cùng nhóm, nhân vật trong auto, danh sách đồng "
-                            "minh ở trên và danh sách mời ở tab Nhóm; không còn người chơi thì đánh quái như thường. "
-                            "Auto tạm ngừng đánh lúc dịch chuyển / chuyển sinh. Nếu "
-                            "ChickenAuto cũng đang tự đánh nhân vật này thì tắt bên đó để hai auto không giành "
-                            "mục tiêu.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(8, 0))
 
     def nap_form_chien_dau(self, ten):
         cd = cai_dat_chien_dau(cau_hinh.cua_nhan_vat(ten))
@@ -3535,13 +3461,6 @@ class UngDung:
         nut.grid(row=4, column=0, columnspan=len(auto_click.CAC_PHIM), sticky="w", pady=(8, 0))
         ttk.Button(nut, text="Lưu", command=self.luu_auto_click).pack(side="left")
         ttk.Button(nut, text="Áp dụng cho tất cả", command=self.ap_dung_auto_click_tat_ca).pack(side="left", padx=4)
-        ttk.Label(khung, text="Chỉ bấm khi nhân vật được tích ô Auto trong danh sách phía trên. Mỗi lượt bấm tất cả "
-                              "các ô đã tích, đứng yên hay đang đánh đều bấm; ô chưa hồi hoặc đang vận công thì game "
-                              f"tự bỏ qua. Nhanh nhất {auto_click.GIAY_TOI_THIEU} giây một lượt. Tạm ngừng lúc dịch "
-                              "chuyển / chuyển sinh / chết. Nếu tab Chiến đấu cũng tự dùng kỹ năng thì nên bỏ tích các "
-                              "ô trùng ở một bên.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=5, column=0, columnspan=len(auto_click.CAC_PHIM), sticky="w", pady=(8, 0))
 
     def _tao_tab_boss(self, so_tay):
         import boss as boss_mod
@@ -3556,19 +3475,12 @@ class UngDung:
         khung.pack(fill="x")
         ttk.Checkbutton(khung, text="Bật: xoay vòng đang chạy thì cả đội đi boss",
                         variable=self.bien_bat_boss, command=self._luu_boss).pack(anchor="w")
-        ttk.Label(khung, text="Map (NPC Di Chuyển → Bản Đồ BOOS VIP)").pack(anchor="w", pady=(8, 2))
         for ten in boss_mod.MAP_BOSS:
             ttk.Radiobutton(khung, text=ten, value=ten, variable=self.bien_map_boss,
                             command=self._luu_boss).pack(anchor="w")
         dong = ttk.Frame(khung)
         dong.pack(anchor="w", pady=(8, 0))
         ttk.Button(dong, text="Test", command=self.test_boss).pack(side="left")
-        ttk.Label(khung, text="Giờ boss: 00, 04, 08, 12, 16, 20. Trước 3 phút cả đội về Đại Lý. "
-                              "Đội trưởng bấm Theo đội, nói chuyện NPC Di Chuyển, chọn Bản Đồ BOOS VIP "
-                              "rồi map ở trên. Bị giết thì hồi sinh, nói chuyện Mạnh Bà, về Đại Lý, ra map lại. "
-                              "Boss chết hoặc tới phút thứ 5 (ví dụ 4:05) thì về Đại Lý và xoay vòng phó bản tiếp. "
-                              "Nút Test: nhóm đang đi phó bản đi thử ngay đường này, tới map thì về Đại Lý và đi tiếp.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(8, 0))
 
     def _luu_boss(self):
         cau_hinh.dat_chung({"bat_boss": self.bien_bat_boss.get(), "map_boss": self.bien_map_boss.get()})
@@ -3603,8 +3515,6 @@ class UngDung:
         ttk.Spinbox(dong, from_=1, to=SO_ROUND_TOI_DA, textvariable=self.bien_xv_so_round, width=4,
                     state="readonly").pack(side="left", padx=4)
         ttk.Separator(khung, orient="horizontal").pack(fill="x", pady=(8, 6))
-        ttk.Label(khung, text="Phiêu Miễu Phong (cài theo nhân vật đang chọn ở danh sách trên)",
-                  font=("Segoe UI", 9, "bold")).pack(anchor="w")
         self.bien_pmp_bat = tk.BooleanVar()
         self.bien_pmp_so_vong = tk.StringVar()
         self.bien_pmp_sat_tinh = tk.BooleanVar()
@@ -3616,7 +3526,6 @@ class UngDung:
         dong.pack(fill="x", pady=(6, 0))
         ttk.Label(dong, text="Số vòng mỗi ngày").pack(side="left")
         ttk.Spinbox(dong, from_=0, to=99, textvariable=self.bien_pmp_so_vong, width=5).pack(side="left", padx=4)
-        ttk.Label(dong, text="(0 = đi tới khi game báo hết lượt)").pack(side="left")
         self.bien_pmp_truong_khong_danh = tk.BooleanVar()
         ttk.Checkbutton(khung, text="Đi tổ đội: đội trưởng luôn cưỡi thú, không đánh ở Phiêu Miễu Phong "
                                     "(chỉ đội viên đánh, đi ải nhanh hơn)",
@@ -3667,14 +3576,6 @@ class UngDung:
         ttk.Button(dong_phu, text="Giao dịch ngay", command=self.giao_dich_ngay_xoay_vong).pack(side="left")
         ttk.Button(dong_phu, text="Nhóm tiếp theo", command=self.nhom_tiep_theo_xoay_vong).pack(side="left", padx=4)
         ttk.Button(dong_phu, text="Test nhóm online", command=self.test_nhom_online_xoay_vong).pack(side="left")
-        ttk.Label(khung, text="Tích XV ở tab Tài khoản, cấu hình PMP (nên «Áp dụng cho tất cả»), rồi bấm Bắt đầu — "
-                              "PMP/Sát Tinh không tự chạy khi chỉ bật ô Auto train.\n"
-                              "Xoay vòng: N tài khoản XV là một nhóm (acc đầu là trưởng), mỗi nhóm chạy số round đã chọn; "
-                              "mỗi round dùng caychay10 / 100 / 1000. Mỗi round đi PMP (nếu bật) rồi Sát Tinh tới hết lượt, "
-                              "giao dịch ở Lạc Dương, sang round tiếp. Acc train và acc chính online không bị tắt game.\n"
-                              "PMP: về Đại Lý → Di Chuyển → Trình Thanh Sương, 4 ải + boss; đội trưởng dẫn đội viên đã tích "
-                              "Auto + Đi PMP. Hết PMP thì Sát Tinh tại NPC SÁT TINH.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         self._tao_khung_ac_tac(tab)
 
@@ -3703,10 +3604,14 @@ class UngDung:
         self.bien_gac_moc_2 = tk.StringVar(value=xv_chung.get(KHOA_MOC_GIAO_2) or chuoi_gio(moc_mac[1]))
         khung_moc = ttk.Frame(khung)
         khung_moc.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Label(khung_moc, text="Mốc 1 — tự Giao dịch ngay, xong bật Giao acc chính (HH:MM):").pack(side="left")
-        ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_1, width=6).pack(side="left", padx=(4, 12))
-        ttk.Label(khung_moc, text="Mốc 2:").pack(side="left")
-        ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_2, width=6).pack(side="left", padx=(4, 0))
+        ttk.Label(khung_moc, text="Mốc 1").pack(side="left")
+        o_moc_1 = ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_1, width=7)
+        o_moc_1.pack(side="left", padx=(4, 12))
+        ttk.Label(khung_moc, text="Mốc 2").pack(side="left")
+        o_moc_2 = ttk.Entry(khung_moc, textvariable=self.bien_gac_moc_2, width=7)
+        o_moc_2.pack(side="left", padx=(4, 0))
+        self._gan_validate_hh_mm(self.bien_gac_moc_1, o_moc_1, bat_buoc=True)
+        self._gan_validate_hh_mm(self.bien_gac_moc_2, o_moc_2, bat_buoc=True)
         self._gan_tu_dong_luu_giao_acc_chinh()
         dong = ttk.Frame(khung)
         dong.grid(row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
@@ -3715,18 +3620,6 @@ class UngDung:
         ttk.Button(dong, text="Làm lại từ đầu", command=self.dat_lai_giao_acc_chinh).pack(side="left", padx=4)
         self.nhan_giao_acc_chinh = ttk.Label(dong, text=self._mo_ta_tien_trinh_gac())
         self.nhan_giao_acc_chinh.pack(side="left", padx=8)
-        ttk.Label(khung, text="Bấm Bắt đầu: mọi client đang trong game về chọn máy chủ (giữ client, không mở game mới). "
-                              "Đăng nhập acc chính (đứng ở NPC Tân Thủ, Đại Lý), rồi lần lượt đăng nhập acc phó bản "
-                              "(mặc định: chỉ trưởng nhóm; tích «Tất cả acc phó bản»: mọi tài khoản XV theo thứ tự bảng, "
-                              "một nhân vật/acc). Kiểm tra túi Đạo cụ + Nguyên liệu: có đồ thì giao hết cho acc chính "
-                              "(đồ khóa game không đưa được), không có đồ thì thoát game và sang acc tiếp (chế độ "
-                              "tất cả acc). Túi acc chính còn dưới 5 ô trống thì cất vào Thiên Cơ Cẩm Nang / Thương khố. "
-                              "Cả hai đầy thì dừng. Bấm Dừng rồi Bắt đầu đi tiếp nhân vật chưa xong (tiến trình theo ngày). "
-                              f"Mỗi ngày trong khung {mo_ta_khung_giao(xv_chung)} (50 phút/mốc, chỉnh ở ô Mốc 1–2 bên trên): "
-                              "tự bấm Giao dịch ngay, xong thì bật Giao dịch cho acc chính. "
-                              "Hết khung thì dừng, nhân vật chưa giao để mốc sau.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(row=7, column=0, columnspan=2,
-                                                                                  sticky="w", pady=(6, 0))
 
         cd_gop = cai_dat_gop_acc_chinh()
         khung_gop = ttk.LabelFrame(tab, text="Gộp đồ về acc chính", padding=8)
@@ -3740,43 +3633,61 @@ class UngDung:
             ttk.Entry(khung_gop, textvariable=self.bien_gop[khoa], width=24,
                       show="*" if an else "").grid(row=hang, column=1, sticky="w", padx=4, pady=1)
         # ("loai_tru", "Không giao (cách nhau dấu phẩy)", False) — tạm ẩn, không lọc tên vật phẩm.
-        ttk.Label(khung_gop, text="Acc nguồn (mỗi dòng: tài khoản, mật khẩu, tên nhân vật)").grid(
+        ttk.Label(khung_gop, text="Acc nguồn").grid(
             row=3, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        khung_text = ttk.Frame(khung_gop)
-        khung_text.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(2, 0))
-        thanh_cuon = ttk.Scrollbar(khung_text)
-        thanh_cuon.pack(side="right", fill="y")
-        self.o_gop_danh_sach = tk.Text(khung_text, height=6, width=58, yscrollcommand=thanh_cuon.set, wrap="none",
-                                       font=("Segoe UI", 10))
-        self.o_gop_danh_sach.pack(side="left", fill="both", expand=True)
-        thanh_cuon.config(command=self.o_gop_danh_sach.yview)
-        self.o_gop_danh_sach.insert("1.0", cd_gop.get("danh_sach") or "")
+        khung_bang_gop = ttk.Frame(khung_gop)
+        khung_bang_gop.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(2, 0))
+        khung_gop.columnconfigure(1, weight=1)
+        thanh_cuon_gop = ttk.Scrollbar(khung_bang_gop)
+        thanh_cuon_gop.pack(side="right", fill="y")
+        self.bang_gop_nguon = ttk.Treeview(
+            khung_bang_gop,
+            columns=("tai_khoan", "mat_khau", "nhan_vat"),
+            show="headings",
+            height=6,
+            yscrollcommand=thanh_cuon_gop.set,
+            selectmode="extended",
+        )
+        for cot, tieu_de, rong in (
+                ("tai_khoan", "Tài khoản", 140),
+                ("mat_khau", "Mật khẩu", 100),
+                ("nhan_vat", "Nhân vật", 140),
+        ):
+            self.bang_gop_nguon.heading(cot, text=tieu_de)
+            self.bang_gop_nguon.column(cot, width=self.px(rong), anchor="w", stretch=True)
+        self.bang_gop_nguon.pack(side="left", fill="both", expand=True)
+        thanh_cuon_gop.config(command=self.bang_gop_nguon.yview)
+        self.bang_gop_nguon.bind("<Double-1>", self._double_click_bang_gop_nguon)
+        self._nap_bang_gop_nguon(cd_gop.get("danh_sach") or "")
+        dong_gop_nv = ttk.Frame(khung_gop)
+        dong_gop_nv.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Button(dong_gop_nv, text="Thêm dòng", command=self._them_dong_gop_nguon).pack(side="left")
+        ttk.Button(dong_gop_nv, text="Xóa dòng", command=self._xoa_dong_gop_nguon).pack(side="left", padx=4)
+        gio_gop_raw = cd_gop.get("gio_tu_dong") or ""
+        gio_gop_hop = hop_le_hh_mm(gio_gop_raw) or parse_gio_chu(gio_gop_raw)
+        self.bien_gop_gio = tk.StringVar(
+            value=chuoi_gio(gio_gop_hop) if gio_gop_hop else gio_gop_raw.strip())
+        khung_gio_gop = ttk.Frame(khung_gop)
+        khung_gio_gop.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Label(khung_gio_gop, text="Giờ tự động gộp").pack(side="left")
+        o_gop_gio = ttk.Entry(khung_gio_gop, textvariable=self.bien_gop_gio, width=7)
+        o_gop_gio.pack(side="left", padx=(4, 0))
+        self._gan_validate_hh_mm(self.bien_gop_gio, o_gop_gio, bat_buoc=False, luu=self._hen_luu_gop_acc_chinh)
         self.bien_gop_xv_sau = tk.BooleanVar(value=bool(cd_gop.get("xoay_vong_sau_gop")))
         ttk.Checkbutton(
             khung_gop,
-            text="Giao dịch xong thì tiếp tục xoay vòng Phó Bản",
+            text="Giao / gộp xong thì tiếp tục xoay vòng Phó Bản (cả lịch tự động).\n"
+                 "Giao dịch lỗi hoặc đứng yên 10 phút không làm gì thì cũng tự xoay vòng.",
             variable=self.bien_gop_xv_sau,
-        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ).grid(row=7, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self._gan_tu_dong_luu_gop_acc_chinh()
         dong_gop = ttk.Frame(khung_gop)
-        dong_gop.grid(row=6, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        dong_gop.grid(row=8, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.nut_gop_acc_chinh = ttk.Button(dong_gop, text="Bắt đầu", command=self.bat_tat_gop_acc_chinh)
         self.nut_gop_acc_chinh.pack(side="left")
         ttk.Button(dong_gop, text="Làm lại từ đầu", command=self.dat_lai_gop_acc_chinh).pack(side="left", padx=4)
         self.nhan_gop_acc_chinh = ttk.Label(dong_gop, text=self._mo_ta_tien_trinh_gop())
         self.nhan_gop_acc_chinh.pack(side="left", padx=8)
-        ttk.Label(khung_gop, text="Gom đồ từ các acc nguồn về acc nhận. Mỗi acc nguồn về Đại Lý, mở Thiên Cơ Cẩm Nang "
-                                  "(nhập 250, mỗi lần rút cách 3 giây) và Thương khố (cách 1 giây), rút hết đồ "
-                                  "(kể cả Mảnh Vỡ Trang Bị, Thú Cưỡi, Thời Trang) rồi giao hết. "
-                                  "Xong thì về chọn máy chủ. Không lấy danh sách từ xoay vòng. "
-                                  "Xoay vòng đang chạy thì Bắt đầu sẽ dừng xoay vòng, đăng xuất acc đang online, "
-                                  "rồi đăng nhập acc nhận và acc nguồn. Tích «tiếp tục xoay vòng Phó Bản»: "
-                                  "gộp xong tự bật lại xoay vòng (cần tích XV tài khoản).\n"
-                                  "Acc nhận / acc nguồn tự ghi vào cau_hinh.json khi sửa (không cần nút Lưu); "
-                                  "Bắt đầu chỉ để chạy gộp đồ.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        self._tao_khung_rut_ngoc(tab)
 
     def _tao_khung_rut_ngoc(self, tab):
         cd = cai_dat_rut_ngoc()
@@ -3810,7 +3721,6 @@ class UngDung:
         ttk.Spinbox(dong_so, from_=1, to=SO_VIEN_TOI_DA, width=8, textvariable=self.bien_rn_so_vien).pack(side="left")
         self.nhan_rn_quy_doi = ttk.Label(dong_so, text="", foreground="gray")
         self.nhan_rn_quy_doi.pack(side="left", padx=6)
-        ttk.Label(dong_so, text="Mỗi lần rút TCCN: 250", foreground="gray").pack(side="left", padx=(12, 0))
         self.bien_rn_so_vien.trace_add("write", lambda *_: self._cap_nhat_quy_doi_rut_ngoc())
         self.bien_rn_mon.trace_add("write", lambda *_: self._cap_nhat_quy_doi_rut_ngoc())
         self._cap_nhat_quy_doi_rut_ngoc()
@@ -3820,12 +3730,6 @@ class UngDung:
         self.nut_rut_ngoc.pack(side="left")
         self.nhan_rut_ngoc = ttk.Label(dong, text="")
         self.nhan_rut_ngoc.pack(side="left", padx=8)
-        ttk.Label(khung, text="Chọn nhân vật → «Đọc Thiên Cơ» → chọn radio món cần rút. "
-                              f"Mỗi lần bấm rút luôn nhập 250 vào Thiên Cơ (cách 3 giây như Gộp đồ). "
-                              f"Mảnh/bảo thạch: nhập số viên ({MANH_MOT_VIEN} mảnh = 1 viên); lớn hơn tồn vẫn rút hết. "
-                              "Túi đầy thì cất Thương khố (NPC Tân Thủ) rồi rút tiếp.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._luong_doc_tccn_rut_ngoc = None
 
     def _ten_nhan_vat_online(self):
@@ -3981,14 +3885,6 @@ class UngDung:
         ttk.Label(dong_g3, text="Phút / khung").pack(side="left", padx=(8, 0))
         ttk.Spinbox(dong_g3, from_=5, to=120, width=4, textvariable=self.bien_at_phut_gauto,
                     command=self.luu_ac_tac).pack(side="left", padx=4)
-        ttk.Label(khung, text="GAuto: mở GAuto (GAuto_2025) và đăng nhập đội trưởng. Tới giờ AutoHoc đưa cả đội tới "
-                              "map đầu tiên đang tích ☑, rồi tích Ác Tặc trên cửa sổ GAuto, mỗi khung chạy một lần. "
-                              "GAuto tự chạy tìm hoặc pathpoints, gặp NPC thì khiêu chiến, cả đội vào Tặc Khấu doanh địa "
-                              "đánh xong rồi đi tiếp. Hết «Phút / khung» (cả đội còn trong ải thì chờ ra) thì bỏ tích, "
-                              "về Đại Lý, đi tiếp phó bản. GAuto tự nâng quyền Admin nên AutoHoc cũng phải chạy Admin. "
-                              "Tắt «Đi Ác Tặc qua GAuto» thì AutoHoc tự đi, không mở GAuto. «Giả Lập Ác Tặc» chạy ngay "
-                              "số phút đã chọn, không chờ khung giờ; «Dừng giả lập» kết thúc khung đó.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(2, 0))
         dong = ttk.Frame(khung)
         dong.pack(fill="x", pady=(6, 0))
         self.ds_at_map = tk.Listbox(dong, height=len(self.at_thu_tu), width=32, exportselection=False,
@@ -4005,13 +3901,6 @@ class UngDung:
         nut.pack(fill="x", pady=(6, 0))
         ttk.Button(nut, text="Lưu Ác Tặc", command=self.luu_ac_tac).pack(side="left")
         ttk.Button(nut, text="Áp dụng Ác Tặc cho tất cả", command=self.ap_dung_ac_tac_tat_ca).pack(side="left", padx=4)
-        ttk.Label(khung, text="Khung giờ: 02, 13, 15, 17, 19, 21h, mỗi khung đúng số «Phút / khung» (mặc định 30, ra map "
-                              "trước 3 phút). Đi các map đã tích (☑) theo thứ tự trên xuống: về Đại Lý → NPC Di Chuyển "
-                              "(Kính Hồ, Thái Hồ qua Tô Châu; Đôn Hoàng, Tung Sơn qua Lạc Dương, rồi chạy qua cổng map) "
-                              "→ chạy tìm hoặc pathpoints. Hết Ác Tặc thì sang map sau; hết giờ hoặc đi hết map thì về "
-                              "thành, đi tiếp PMP / Sát Tinh. Đội trưởng dẫn, đội viên bật Auto để theo và đánh. "
-                              "3 phút không thấy NPC/quái trên một map thì tự sang map kế.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
         self.nap_form_ac_tac()
 
     def _ve_ds_map_ac_tac(self, chon=None):
@@ -4111,11 +4000,170 @@ class UngDung:
             return ""
         return f"Hôm nay đã gộp xong: {', '.join(tt['da_xong'])}"
 
+    def _gan_validate_hh_mm(self, bien, o_nhap, bat_buoc=False, luu=None):
+        """FocusOut: chỉ chấp nhận HH:MM; chuỗi trống chỉ khi bat_buoc=False."""
+        khoa = id(bien)
+        if not hasattr(self, "_hh_mm_da_hop"):
+            self._hh_mm_da_hop = {}
+        chu = (bien.get() or "").strip()
+        if not chu:
+            self._hh_mm_da_hop[khoa] = ""
+        else:
+            gio = hop_le_hh_mm(chu) or parse_gio_chu(chu)
+            if gio:
+                chuan = chuoi_gio(gio)
+                self._hh_mm_da_hop[khoa] = chuan
+                if chu != chuan:
+                    bien.set(chuan)
+            else:
+                self._hh_mm_da_hop[khoa] = chu
+
+        def kiem_tra(_e=None):
+            chu = (bien.get() or "").strip()
+            if not chu:
+                if bat_buoc:
+                    messagebox.showwarning("Giờ (HH:MM)",
+                                           "Giờ phải đúng định dạng HH:MM (ví dụ: 16:00, 23:30).")
+                    bien.set(self._hh_mm_da_hop.get(khoa, ""))
+                    return
+                self._hh_mm_da_hop[khoa] = ""
+                if luu:
+                    luu()
+                return
+            gio = hop_le_hh_mm(chu)
+            if gio is None:
+                messagebox.showwarning("Giờ (HH:MM)",
+                                       "Giờ phải đúng định dạng HH:MM (ví dụ: 16:00, 23:30).")
+                bien.set(self._hh_mm_da_hop.get(khoa, ""))
+                return
+            chuan = chuoi_gio(gio)
+            self._hh_mm_da_hop[khoa] = chuan
+            if bien.get() != chuan:
+                bien.set(chuan)
+            if luu:
+                luu()
+
+        def dinh_dang_khi_go(_e=None):
+            chu = bien.get()
+            chuan = chuoi_gio_nhap_dang_go(chu)
+            if chuan != chu:
+                bien.set(chuan)
+
+        o_nhap.bind("<KeyRelease>", dinh_dang_khi_go)
+        o_nhap.bind("<FocusOut>", kiem_tra)
+
     def _gan_tu_dong_luu_gop_acc_chinh(self):
         for bien in self.bien_gop.values():
             bien.trace_add("write", self._hen_luu_gop_acc_chinh)
+        self.bien_gop_gio.trace_add("write", self._hen_luu_gop_acc_chinh)
         self.bien_gop_xv_sau.trace_add("write", self._hen_luu_gop_acc_chinh)
-        self.o_gop_danh_sach.bind("<FocusOut>", lambda _e: self._luu_gop_acc_chinh())
+
+    def _chuoi_danh_sach_gop_tu_bang(self):
+        dong = []
+        for iid in self.bang_gop_nguon.get_children():
+            tk_acc, mk, nv = (self.bang_gop_nguon.item(iid, "values") or ("", "", ""))[:3]
+            tk_acc, mk, nv = (tk_acc or "").strip(), (mk or "").strip(), (nv or "").strip()
+            if tk_acc or mk or nv:
+                dong.append(f"{tk_acc}, {mk}, {nv}")
+        return "\n".join(dong)
+
+    def _nap_bang_gop_nguon(self, text):
+        bang = self.bang_gop_nguon
+        bang.delete(*bang.get_children())
+        co_du_lieu = False
+        for raw in (text or "").splitlines():
+            dong = raw.strip()
+            if not dong or dong.startswith("#"):
+                continue
+            cot = [c.strip() for c in re.split(r"[,;\t]", dong)]
+            while len(cot) < 3:
+                cot.append("")
+            bang.insert("", "end", values=(cot[0], cot[1], cot[2]))
+            co_du_lieu = True
+        if not co_du_lieu:
+            bang.insert("", "end", values=("", "", ""))
+
+    def _them_dong_gop_nguon(self):
+        self.bang_gop_nguon.insert("", "end", values=("", "", ""))
+        self._hen_luu_gop_acc_chinh()
+
+    def _xoa_dong_gop_nguon(self):
+        bang = self.bang_gop_nguon
+        chon = bang.selection()
+        if not chon:
+            return
+        for iid in chon:
+            bang.delete(iid)
+        if not bang.get_children():
+            bang.insert("", "end", values=("", "", ""))
+        self._hen_luu_gop_acc_chinh()
+
+    def _double_click_bang_gop_nguon(self, su_kien):
+        self._bat_dau_sua_o_treeview(self.bang_gop_nguon, su_kien, luu=self._hen_luu_gop_acc_chinh)
+
+    def _bat_dau_sua_o_treeview(self, bang, su_kien, luu=None):
+        self._ket_thuc_sua_o_treeview(luu=False)
+        if bang.identify_region(su_kien.x, su_kien.y) != "cell":
+            return
+        cot_id = bang.identify_column(su_kien.x)
+        iid = bang.identify_row(su_kien.y)
+        if not cot_id or not iid:
+            return
+        cot_idx = int(cot_id[1:]) - 1
+        cols = bang["columns"]
+        if cot_idx < 0 or cot_idx >= len(cols):
+            return
+        cot_ten = cols[cot_idx]
+        hop = bang.bbox(iid, cot_ten)
+        if not hop:
+            return
+        x, y, w, h = hop
+        vals = list(bang.item(iid, "values") or ())
+        while len(vals) < len(cols):
+            vals.append("")
+        gia_tri = vals[cot_idx]
+        self._sua_o_bang = bang
+        self._sua_o_iid = iid
+        self._sua_o_cot_idx = cot_idx
+        self._sua_o_cot_ten = cot_ten
+        self._sua_o_luu = luu
+        show = "*" if cot_ten == "mat_khau" else ""
+        entry = ttk.Entry(bang, show=show)
+        entry.place(x=x, y=y, width=w, height=h)
+        entry.insert(0, gia_tri)
+        entry.select_range(0, "end")
+        entry.focus_set()
+        entry.bind("<Return>", lambda _e: self._ket_thuc_sua_o_treeview(luu=True))
+        entry.bind("<Escape>", lambda _e: self._ket_thuc_sua_o_treeview(luu=False))
+        entry.bind("<FocusOut>", lambda _e: self.root.after(80, lambda: self._ket_thuc_sua_o_treeview(luu=True)))
+        self._sua_o_entry = entry
+
+    def _ket_thuc_sua_o_treeview(self, luu=True):
+        entry = getattr(self, "_sua_o_entry", None)
+        bang = getattr(self, "_sua_o_bang", None)
+        if not entry:
+            return
+        chu_moi = entry.get() if luu else None
+        iid = getattr(self, "_sua_o_iid", None)
+        cot_idx = getattr(self, "_sua_o_cot_idx", None)
+        try:
+            if entry.winfo_exists():
+                entry.destroy()
+        except tk.TclError:
+            pass
+        self._sua_o_entry = None
+        if bang and luu and iid is not None and cot_idx is not None and chu_moi is not None:
+            cols = bang["columns"]
+            vals = list(bang.item(iid, "values") or ())
+            while len(vals) < len(cols):
+                vals.append("")
+            if vals[cot_idx] != chu_moi:
+                vals[cot_idx] = chu_moi
+                bang.item(iid, values=tuple(vals))
+        self._sua_o_bang = None
+        cb = getattr(self, "_sua_o_luu", None)
+        if luu and cb:
+            cb()
 
     def _hen_luu_gop_acc_chinh(self, *_):
         job = getattr(self, "_job_luu_gop", None)
@@ -4142,10 +4190,19 @@ class UngDung:
         if job is not None:
             self.root.after_cancel(job)
             self._job_luu_gop = None
+        chu_gio = (self.bien_gop_gio.get() or "").strip()
+        gio_gop = ""
+        if chu_gio:
+            parsed = hop_le_hh_mm(chu_gio)
+            if parsed is None:
+                return
+            gio_gop = chuoi_gio(parsed)
+        self._ket_thuc_sua_o_treeview(luu=True)
         luu_gop_acc_chinh(
             **{k: unicodedata.normalize("NFC", v.get().strip()) for k, v in self.bien_gop.items()},
-            danh_sach=unicodedata.normalize("NFC", self.o_gop_danh_sach.get("1.0", "end").strip()),
+            danh_sach=unicodedata.normalize("NFC", self._chuoi_danh_sach_gop_tu_bang()),
             xoay_vong_sau_gop=bool(self.bien_gop_xv_sau.get()),
+            gio_tu_dong=gio_gop,
         )
 
     def dat_lai_gop_acc_chinh(self):
@@ -4256,8 +4313,8 @@ class UngDung:
         luu_giao_acc_chinh(**{k: v.get().strip() for k, v in self.bien_gac.items()},
                            chi_hom_nay=self.bien_gac_hom_nay.get(),
                            tat_ca_pho_ban=self.bien_gac_tat_ca_pb.get())
-        m1 = parse_gio_chu(self.bien_gac_moc_1.get())
-        m2 = parse_gio_chu(self.bien_gac_moc_2.get())
+        m1 = hop_le_hh_mm(self.bien_gac_moc_1.get())
+        m2 = hop_le_hh_mm(self.bien_gac_moc_2.get())
         if m1 is None or m2 is None:
             return
         cau_hinh.dat_chung({KHOA_MOC_GIAO_1: chuoi_gio(m1), KHOA_MOC_GIAO_2: chuoi_gio(m2)})
@@ -4479,8 +4536,14 @@ class UngDung:
             return
         messagebox.showinfo("Giao dịch cho acc chính", chu)
 
+    def _xoay_vong_sau_giao_dich_bat(self):
+        """Tùy chọn chung (ô ở khung gộp): sau giao / gộp có tự bật lại xoay vòng không."""
+        return bool(cai_dat_gop_acc_chinh().get("xoay_vong_sau_gop"))
+
     def xoay_vong_sau_giao_acc_chinh(self):
         """Giao acc chính xong: chờ luồng giao thoát hẳn (trả client, bật lại phó bản) rồi tự bấm Bắt đầu xoay vòng."""
+        if not self._xoay_vong_sau_giao_dich_bat():
+            return
         if self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive():
             self.root.after(500, self.xoay_vong_sau_giao_acc_chinh)
             return
@@ -4489,12 +4552,16 @@ class UngDung:
         if not cac_tai_khoan_dang_tich():
             self.in_log("[Giao acc chính] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
             return
-        self.in_log("[Giao acc chính] Xong — tự bắt đầu lại xoay vòng phó bản")
-        self.bat_tat_xoay_vong()
+        tu_nhom_1 = getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
+        if tu_nhom_1:
+            self.in_log("[Giao acc chính] Xong — reset nhóm, xoay vòng từ nhóm 1")
+        else:
+            self.in_log("[Giao acc chính] Xong — tự bắt đầu lại xoay vòng phó bản")
+        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1)
 
     def xoay_vong_sau_gop_acc_chinh(self):
         """Gộp đồ xong: nếu bật tùy chọn, chờ luồng gộp thoát rồi tự bấm Bắt đầu xoay vòng."""
-        if not cai_dat_gop_acc_chinh().get("xoay_vong_sau_gop"):
+        if not self._xoay_vong_sau_giao_dich_bat():
             return
         if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
             self.root.after(500, self.xoay_vong_sau_gop_acc_chinh)
@@ -4504,8 +4571,12 @@ class UngDung:
         if not cac_tai_khoan_dang_tich():
             self.in_log("[Gộp đồ] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
             return
-        self.in_log("[Gộp đồ] Xong — tự bắt đầu lại xoay vòng phó bản")
-        self.bat_tat_xoay_vong()
+        tu_nhom_1 = getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
+        if tu_nhom_1:
+            self.in_log("[Gộp đồ] Xong — reset nhóm, xoay vòng từ nhóm 1")
+        else:
+            self.in_log("[Gộp đồ] Xong — tự bắt đầu lại xoay vòng phó bản")
+        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1)
 
     def luu_cai_dat_xoay_vong(self):
         """Ghi tab Xoay vòng vào cau_hinh.json (gọi khi đổi ô / checkbox và khi thoát AutoHoc)."""
@@ -4553,6 +4624,11 @@ class UngDung:
                                    + ("\nXoay vòng đang chạy sẽ dừng trước." if dang_chay else "")
                                    + "\nNhân vật thật sự đã hết lượt trong game thì NPC vẫn báo hết lượt."):
             return
+        self._thuc_hien_lam_moi_danh_sach_xoay_vong(tu_dong=False, bat_dau_sau=True)
+
+    def _thuc_hien_lam_moi_danh_sach_xoay_vong(self, tu_dong=False, bat_dau_sau=True):
+        """Nội dung «Làm mới danh sách». Lịch 0h: bat_dau_sau=False — chờ xong giao rồi mới XV nếu có tích."""
+        dang_chay = bool(self.luong_xoay_vong and self.luong_xoay_vong.is_alive())
 
         def xoa_va_chay():
             if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
@@ -4566,15 +4642,25 @@ class UngDung:
             ds = cau_hinh.cac_nhan_vat()
             cau_hinh.cap_nhat_tat_ca_nhan_vat(lambda cai_dat: xoa(cai_dat) or True)
             xoa_xv_tien_trinh()
-            self.in_log(f"[Xoay vòng] Làm mới danh sách: đã xóa lịch sử phó bản hôm nay của {len(ds)} nhân vật, "
-                        "bắt đầu lại từ nhóm 1")
-            self.bat_tat_xoay_vong(tu_nhom_1=True)
+            if tu_dong:
+                self.in_log(f"[Xoay vòng] Làm mới danh sách (lịch 0h): đã xóa lịch sử phó bản hôm nay của {len(ds)} "
+                            "nhân vật")
+            else:
+                self.in_log(f"[Xoay vòng] Làm mới danh sách: đã xóa lịch sử phó bản hôm nay của {len(ds)} nhân vật, "
+                            "bắt đầu lại từ nhóm 1")
+            if bat_dau_sau:
+                self.bat_tat_xoay_vong(tu_nhom_1=True)
+            elif tu_dong:
+                self.in_log("[Xoay vòng] Chưa bật xoay vòng — chờ Giao dịch cho acc chính / tùy chọn sau giao")
 
         if dang_chay:
             self.luong_xoay_vong.dung.set()
             self.luong_xoay_vong.tat_pho_ban_ngay()
-            self.nhan_xoay_vong.configure(text="Đang dừng để làm mới danh sách...")
-            self.in_log("[Xoay vòng] Làm mới danh sách: dừng luồng đang chạy")
+            if not tu_dong:
+                self.nhan_xoay_vong.configure(text="Đang dừng để làm mới danh sách...")
+                self.in_log("[Xoay vòng] Làm mới danh sách: dừng luồng đang chạy")
+            else:
+                self.nhan_xoay_vong.configure(text="Đang dừng (lịch 0h)...")
         xoa_va_chay()
 
     def nhom_tiep_theo_xoay_vong(self):
@@ -4660,8 +4746,10 @@ class UngDung:
     def _cap_nhat_nut_xoay_vong(self, dang_chay):
         self.nut_xoay_vong.dat_trang_thai(dang_chay)
 
-    def bat_tat_xoay_vong(self, tu_nhom_1=False):
+    def bat_tat_xoay_vong(self, tu_nhom_1=False, nguoi_dung=True):
         if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            if nguoi_dung:
+                self._nguoi_dung_xv = True
             dat_phien_xoay_vong(False)
             self.luong_xoay_vong.dung.set()
             self.luong_xoay_vong.tat_pho_ban_ngay()
@@ -4686,6 +4774,9 @@ class UngDung:
                                  "phải là số hợp lệ")
             return
         if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
+            if getattr(self, "_chan_xv_khi_gop_lich", False):
+                self.in_log("[Xoay vòng] Đang gộp theo lịch (0h) — chờ gộp xong; không chạy song song")
+                return
             try:
                 so_nguoi = int(self.bien_xv_so_nguoi.get().strip())
             except (ValueError, AttributeError):
@@ -4700,6 +4791,13 @@ class UngDung:
             self.in_log(f"[Xoay vòng] Chạy song song gộp đồ (nhóm {so_nguoi} người)")
         if self._chan_neu_chua_kich_hoat():
             return
+        if tu_nhom_1:
+            xoa_xv_tien_trinh()
+            # Chỉ lần đầu sau giao dịch 0h. Mốc 16h vẫn đi tiếp nhóm đang dở.
+            self._lam_moi_0h_hom = ""
+        self._nguoi_dung_xv = False
+        self._luc_loi_giao = None
+        self._moc_tien_giao = None
         self.luong_xoay_vong = LuongXoayVong(self.hang_doi, int(self.bien_xv_so_round.get()),
                                              self.bien_xv_test.get(), self.bien_xv_chuyen_do.get(),
                                              self.bien_xv_ngay_moi.get(), self.bien_xv_chi_sat_tinh.get(),
@@ -4894,12 +4992,6 @@ class UngDung:
         nut.grid(row=3, column=0, columnspan=3, sticky="w", pady=(8, 0))
         ttk.Button(nut, text="Xem rác (ghi ra nhật ký)", command=lambda: self.gui_yeu_cau_rac("xem")).pack(side="left")
         ttk.Button(nut, text="Vứt rác ngay", command=lambda: self.gui_yeu_cau_rac("vut")).pack(side="left", padx=6)
-        ttk.Label(khung, text="Rác là trang bị có dòng \"Chưa giám định\" khi rê chuột xem, và (nếu tích) trang bị "
-                              "đã giám định có số sao ít hơn số đã chọn (vd. chọn 9 thì vứt 0-8 sao, giữ 9 sao). "
-                              "Trang bị không có sao, Phi Hoàng Thạch và vật phẩm khác không bị đụng tới. "
-                              "Vứt là tiêu hủy luôn, không lấy lại được - bấm \"Xem rác\" trước.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=4, column=0, columnspan=3, sticky="w", pady=(8, 0))
 
         khung = ttk.LabelFrame(tab, text="Auto duyệt", padding=8)
         khung.pack(fill="x", pady=(8, 0))
@@ -4909,11 +5001,6 @@ class UngDung:
         self.bien_nhan_ty_thi = tk.BooleanVar(value=chung["tu_nhan_ty_thi"])
         ttk.Checkbutton(khung, text="Nhận cả lời mời tỷ thí (tỷ thí có thể bị giết)",
                         variable=self.bien_nhan_ty_thi, command=self.luu_tu_duyet).pack(anchor="w", padx=(20, 0))
-        ttk.Label(khung, text="Áp dụng cho mọi cửa sổ game: mang trang bị sẽ bị khóa, tiêu hủy vật phẩm, lời mời "
-                              "vào nhóm / Kéo / cưỡi chung / kết bạn, và mọi hộp hỏi khác - kể cả thoát game, mất "
-                              "kết nối (đóng game), phóng sinh trân thú, bỏ nhiệm vụ, rời bang. Tự duyệt được ghi "
-                              "vào nhật ký.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         khung = ttk.LabelFrame(tab, text="Tự mua và dùng vật phẩm", padding=8)
         khung.pack(fill="x", pady=(8, 0))
@@ -4924,13 +5011,9 @@ class UngDung:
                                         f"túi hết thì tự mua {lop.SO_MUA_MOI_LAN} cái",
                             variable=self.bien_tu_mua_dung[khoa],
                             command=lambda khoa=khoa, lop=lop: self.luu_tu_mua_dung(khoa, lop)).pack(anchor="w")
-        ttk.Label(khung, text="Áp dụng cho nhân vật đang bật Auto, kiểm tra mỗi 30 giây; hết hiệu ứng thì dùng 1 cái. "
-                              "Thời gian x2 đọc ở dòng cuối bảng nhiệm vụ (Alt+Q), Càn Khôn Hồ đọc ở buff trên nhân "
-                              "vật. Mua ở Tiệm KNB (nút Nguyên Bảo trên minimap) mục Nhiệt Mại Thương Phẩm, chỉ mua "
-                              "khi giá 0 KNB và ô \"Xác nhận mua\" không tích.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         self._tao_khung_dung_phieu_knb(tab)
+        self._tao_khung_rut_ngoc(tab)
 
         self._tao_phan_auto_click(tab)
 
@@ -4958,11 +5041,6 @@ class UngDung:
                                          postcommand=self._nap_ds_nv_chat)
         self.chon_nv_chat.pack(side="left", padx=6)
         ttk.Button(dong, text="Lưu", command=self.luu_chat_the_gioi).pack(side="left")
-        ttk.Label(khung, text="Tích vào là gửi ngay một lần, sau đó cứ đủ số giây lại gửi lại. Chọn một nhân vật thì "
-                              "chỉ nhân vật đó chat, không thì mọi nhân vật đang bật Auto cùng chat. Chat dồn quá "
-                              "nhanh (vd. vừa chat tay) thì game báo \"không nên nói chuyện với tốc độ quá nhanh\" và "
-                              "bỏ lượt đó.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
     def _tao_khung_dung_phieu_knb(self, tab):
         cd = cai_dat_dung_phieu_knb()
@@ -4996,11 +5074,6 @@ class UngDung:
         self.nut_dung_phieu_knb.pack(side="left")
         self.nhan_dung_phieu_knb = ttk.Label(dong, text="")
         self.nhan_dung_phieu_knb.pack(side="left", padx=8)
-        ttk.Label(khung, text="F1–F3: tự gán tối đa 3 loại phiếu tick (nhiều nhất trước) lên F1/F2/F3 rồi spam "
-                              "DoAction như bấm phím tay. Có thể tự kéo phiếu lên F1–F3 trước — auto vẫn gán lại "
-                              "lúc Bắt đầu. Tự dừng khi KNB đầy. Đóng Thương khố; bật Auto duyệt.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").grid(
-            row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
     def _luu_che_do_phieu_knb(self):
         che = self.bien_pknb_che_do.get()
@@ -5174,16 +5247,10 @@ class UngDung:
         self.bien_nhap_ma_tao_nv = tk.BooleanVar(value=cau_hinh.chung()["tu_nhap_ma_tao_nhan_vat"])
         ttk.Checkbutton(khung, text="Tự nhập mã kiểm tra khi bấm Tạo nhân vật", variable=self.bien_nhap_ma_tao_nv,
                         command=self.luu_nhap_ma_tao_nv).pack(anchor="w")
-        ttk.Label(khung, text="Ở màn hình chọn nhân vật, bấm Tạo nhân vật trong game: hộp mã kiểm tra hiện lên thì "
-                              "auto đọc 4 số trong ảnh và nhập giúp, đọc sai thì tự thử ảnh khác tới khi vào được "
-                              "màn hình tạo nhân vật (thường 5-30 giây). Mã kiểm tra lúc đăng nhập chỉnh ở tab "
-                              "Tài khoản.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         tuy_chon = cau_hinh.doc_tai_khoan()["tao_nhan_vat_moi"]
         khung = ttk.LabelFrame(tab, text="Tài khoản mới: tạo nhân vật + nhận đồ tân thủ", padding=8)
         khung.pack(fill="x", pady=(8, 0))
-        ttk.Label(khung, text="Mỗi dòng một tài khoản: tài_khoản mật_khẩu").pack(anchor="w")
         self.o_ds_tao_nv = tk.Text(khung, height=5, width=40, font=("Consolas", 9))
         self.o_ds_tao_nv.pack(fill="x", pady=(2, 0))
         self.o_ds_tao_nv.insert("1.0", tuy_chon["danh_sach"])
@@ -5193,8 +5260,6 @@ class UngDung:
         ttk.Label(dong, text="Số nhân vật mỗi tài khoản").pack(side="left")
         self.bien_so_nv_moi = tk.StringVar(value=str(tuy_chon["so_nhan_vat"]))
         ttk.Spinbox(dong, from_=1, to=3, width=3, textvariable=self.bien_so_nv_moi).pack(side="left", padx=4)
-        ttk.Label(dong, text="(vd. caychay10 -> caychay10, caychay100, caychay1000)",
-                  foreground="gray").pack(side="left", padx=(8, 0))
 
         self.bien_nhan_do_tan_thu = tk.BooleanVar(value=tuy_chon["nhan_do_tan_thu"])
         ttk.Checkbutton(khung, text="Vào từng nhân vật nhận đồ tân thủ (Tiêu Dao, Vàng + ĐT, mang đồ, dùng Hộp "
@@ -5208,12 +5273,6 @@ class UngDung:
         self.nut_nang_cap_online.pack(side="left", padx=(6, 0))
         self.nhan_tao_nv = ttk.Label(dong, text="", foreground="blue")
         self.nhan_tao_nv.pack(side="left", padx=8)
-        ttk.Label(khung, text="Làm lần lượt từng tài khoản: mở game, đăng nhập (máy chủ, mã kiểm tra lấy ở tab Tài "
-                              "khoản), tạo nhân vật nữ avatar đầu tiên. Nhân vật 1 tên là tên tài khoản, nhân vật 2 / 3 "
-                              "lặp thêm 1 / 2 lần ký tự cuối của tên tài khoản; tên trùng thì thêm số ở cuối. Mỗi nhân vật: vào game nhận đồ "
-                              "rồi về chọn máy chủ, tạo nhân vật tiếp theo; xong tài khoản thì tắt game. Nhân vật đã "
-                              "nhận đồ được ghi lại, chạy lại không làm lại.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
 
         khung_vip = ttk.LabelFrame(tab, text="Nâng cấp VIP", padding=8)
         khung_vip.pack(fill="x", pady=(8, 0))
@@ -5255,14 +5314,6 @@ class UngDung:
         ttk.Button(dong_vip, text="Làm mới", command=self.nap_bang_nang_cap_vip).pack(side="left", padx=4)
         self.nhan_nang_cap_vip = ttk.Label(dong_vip, text="")
         self.nhan_nang_cap_vip.pack(side="left", padx=8)
-        ttk.Label(khung_vip, text="Tích bước cần chạy rồi bấm Bắt đầu. Có thể tích một hoặc cả ba. "
-                                  "Thứ tự: Kim Vương (5000 mảnh trang bị), thú cưỡi (500 mảnh thú), "
-                                  "thời trang (500 mảnh áo). Mỗi tài khoản hiện ba nhân vật. "
-                                  "Acc chính là acc nhận ở khung Gộp đồ về acc chính. "
-                                  "Double-click tài khoản để tích hoặc bỏ tích. "
-                                  "Giao hết tài khoản đang tích (tài khoản tích cuối) thì đăng xuất và tự xoay vòng. "
-                                  "Thiếu mảnh của bước đang chạy thì không rút, đăng xuất và tự xoay vòng.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(6, 0))
         self.nap_bang_nang_cap_vip()
 
     def luu_tao_nv(self):
@@ -5352,13 +5403,6 @@ class UngDung:
             self.bang_nhom.column(cot, width=self.px(rong), anchor="w", stretch=cot == "trang_thai")
         self.bang_nhom.pack(fill="x", pady=(6, 0))
         self._keo_dai_duoc(self.bang_nhom, "nhom", cha=tab, after=self.bang_nhom)
-        ttk.Label(tab, text=f"Nhóm tối đa {SO_NGUOI_TOI_DA} người. Ai đang làm trưởng nhóm trong game (kể cả khi trưởng "
-                            "nhóm cũ bị diss và game chuyển quyền) sẽ mời nhân vật trong auto còn thiếu và người trong "
-                            "danh sách mời đang ở gần. Trưởng nhóm chọn ở trên bị diss thì người khác làm trưởng tạm, "
-                            "vào lại thì được mời và nhận lại quyền trưởng nhóm. Chưa ai có nhóm thì trưởng nhóm chọn "
-                            "ở trên lập nhóm (để trống hoặc người đó không online thì nhân vật đầu tiên theo tên). "
-                            "Có 2 nhóm thì nhóm nhỏ hơn tự nhập vào nhóm lớn.",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
 
     def _nap_ds_truong_nhom(self):
         ds = [luong.ten for luong in self.cac_luong.values() if luong.ten]
@@ -5610,7 +5654,6 @@ class UngDung:
         ttk.Label(dong, text="Đến TK").pack(side="left", padx=(0, 2))
         self.bien_tai_khoan_den = tk.StringVar()
         ttk.Entry(dong, textvariable=self.bien_tai_khoan_den, width=14).pack(side="left")
-        ttk.Label(dong, text="(caychay10 → caychay100)", foreground="gray").pack(side="left", padx=(4, 8))
 
         nut = ttk.Frame(tab)
         nut.pack(fill="x", pady=(6, 0))
@@ -5640,72 +5683,8 @@ class UngDung:
         self.nut_dang_ky_web = ttk.Button(dong_dk, text="Đăng ký", command=self.bat_dau_dang_ky_web)
         self.nut_dang_ky_web.pack(side="left")
         ttk.Button(dong_dk, text="Dừng", command=self.dung_dang_ky_web).pack(side="left", padx=4)
-        self.nhan_dk_web = ttk.Label(khung_dk, text="sonoko + 1→3 = sonoko1, sonoko2, sonoko3. "
-                                     "Mỗi tài khoản cách nhau 20 giây (web giới hạn tốc độ).",
-                                     foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left")
+        self.nhan_dk_web = ttk.Label(khung_dk, text="")
         self.nhan_dk_web.pack(anchor="w", pady=(4, 0))
-
-        ttk.Label(tab, text="Phó bản — cột XV: tham gia xoay vòng (chỉ mở game khi bấm Bắt đầu ở tab Phó bản). Train — "
-                            "cột Bật: bật auto train. Double-click dòng tài khoản (không phải cột XV/Bật) để mở game và "
-                            "đăng nhập ngay; nếu chưa có nhân vật thì tự chạy tạo nhân vật + nhận đồ / nâng cấp (tab Tạo "
-                            "nhân vật). Mạng qua Proxifier + Proxy Broker bên dưới. Tự mở lại khi diss: bảng Train, "
-                            "tích Bật + ô bên trên. Mỗi tài khoản chỉ nằm một bảng. Game train không bị tắt khi chạy xoay vòng "
-                            "phó bản. Nhân vật để trống thì tới màn chọn nhân vật; vào game rồi thì tự ghi tên. Sửa tay "
-                            "tai_khoan.json: tai_khoan_pho_ban / tai_khoan_train (mật khẩu chữ thường).",
-                  foreground="gray", wraplength=self.px(DOAN_WRAP_GHI_CHU), justify="left").pack(anchor="w", pady=(4, 0))
-
-        proxy_broker_ui.dam_bao_config()
-        pb_cfg = proxy_broker_ui.doc_config()
-        self.khung_pf = ttk.LabelFrame(tab, text="Proxifier + Proxy Broker", padding=4)
-        self.khung_pf.pack(fill="x", pady=(8, 0))
-        khung_pf = self.khung_pf
-        self.bien_pf_exe = tk.StringVar(value=pb_cfg.get("proxifier_exe") or "")
-        self.bien_pf_ppx = tk.StringVar(value=pb_cfg.get("profile_ppx") or "")
-        self.bien_pf_log = tk.StringVar(value=pb_cfg.get("log_file") or "")
-        if pb_cfg.get("proxifier_exe"):
-            cap = proxy_broker_ui.phat_hien_tu_exe(pb_cfg["proxifier_exe"])
-            if cap.get("profile_ppx") and not self.bien_pf_ppx.get().strip():
-                self.bien_pf_ppx.set(cap["profile_ppx"])
-            if cap.get("log_file") and not self.bien_pf_log.get().strip():
-                self.bien_pf_log.set(cap["log_file"])
-        proxy_broker_ui.dam_bao_log_broker()
-        for hang, (nhan, bien, cmd) in enumerate((
-                ("Proxifier.exe", self.bien_pf_exe, self.chon_pf_exe),
-                ("Profile .ppx", self.bien_pf_ppx, self.chon_pf_ppx),
-                ("Log Proxifier", self.bien_pf_log, self.chon_pf_log),
-        )):
-            ttk.Label(khung_pf, text=nhan).grid(row=hang, column=0, sticky="w", pady=1)
-            ttk.Entry(khung_pf, textvariable=bien, width=58).grid(row=hang, column=1, sticky="ew", padx=4)
-            ttk.Button(khung_pf, text="...", width=3, command=cmd).grid(row=hang, column=2)
-        khung_pf.columnconfigure(1, weight=1)
-        ttk.Label(
-            khung_pf,
-            text=f"Log Proxy Broker (tự tạo): {proxy_broker_ui.mo_ta_log_broker()} — "
-                 "Log Proxifier: bật ghi log trong app Proxifier (Profile → Log), chọn file để broker đọc lỗi 10060…",
-            foreground="gray",
-            wraplength=self.px(520),
-            justify="left",
-        ).grid(row=3, column=0, columnspan=3, sticky="w", pady=(2, 0))
-        dong_pf = ttk.Frame(khung_pf)
-        dong_pf.grid(row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
-        ttk.Button(dong_pf, text="Lưu Proxifier", command=self.luu_proxy_broker).pack(side="left")
-        self.nut_pf_tim_gan = ttk.Button(
-            dong_pf, text="Tìm và gán proxy mới", command=self.tim_gan_proxy_moi)
-        self.nut_pf_tim_gan.pack(side="left", padx=4)
-        ttk.Button(dong_pf, text="Chạy Proxy Broker", command=self.chay_proxy_broker).pack(side="left", padx=4)
-        ttk.Button(dong_pf, text="Dừng Broker", command=self.dung_proxy_broker).pack(side="left", padx=4)
-        self.nhan_pf_broker_led = ttk.Label(khung_pf, text="○ Broker: chưa chạy", font=("Segoe UI", 9, "bold"))
-        self.nhan_pf_broker_led.grid(row=5, column=0, columnspan=3, sticky="w", pady=(6, 0))
-        self.nhan_pf_trang_thai = ttk.Label(khung_pf, text=proxy_broker_ui.mo_ta_state(), foreground="gray")
-        self.nhan_pf_trang_thai.grid(row=6, column=0, columnspan=3, sticky="w", pady=(2, 0))
-        self._proc_proxy_broker = None
-        self._pf_broker_chay_truoc = False
-        self._pf_health_truoc = None
-        self._pf_gan_luc_da_login = None
-        self._pf_failover_luc_truoc = None
-        self._pf_dang_tim_gan = False
-        self.root.after(500, self.cap_nhat_trang_thai_proxy_broker)
-        self.root.after(2000, self._lap_cap_nhat_proxy_broker)
 
         self.nap_bang_tai_khoan()
 
@@ -6534,226 +6513,6 @@ class UngDung:
         self.bien_dang_nhap["thu_muc_game"].set(thu_muc)
         self.luu_cai_dat_dang_nhap()
 
-    def chon_pf_exe(self):
-        duong = filedialog.askopenfilename(
-            parent=self.root, title="Chọn Proxifier.exe", filetypes=[("Proxifier", "Proxifier.exe"), ("exe", "*.exe")])
-        if duong:
-            self.bien_pf_exe.set(duong)
-            self._ap_dung_phat_hien_proxifier()
-
-    def _ap_dung_phat_hien_proxifier(self, ghi_log=True):
-        exe = self.bien_pf_exe.get().strip()
-        if not exe:
-            return
-        ph = proxy_broker_ui.phat_hien_tu_exe(exe)
-        if ph.get("profile_ppx"):
-            self.bien_pf_ppx.set(ph["profile_ppx"])
-        if ph.get("log_file"):
-            self.bien_pf_log.set(ph["log_file"])
-        if ghi_log and ph:
-            self.in_log(
-                "[Proxifier] Tự nhận: "
-                + (f"profile {ph.get('profile_ppx', '—')}" if ph.get("profile_ppx") else "")
-                + (f", log {ph.get('log_file')}" if ph.get("log_file") else " (chưa thấy log — bật ghi log trong Proxifier)")
-            )
-
-    def chon_pf_ppx(self):
-        duong = filedialog.askopenfilename(
-            parent=self.root, title="Chọn profile Proxifier", filetypes=[("Profile", "*.ppx"), ("Tất cả", "*.*")])
-        if duong:
-            self.bien_pf_ppx.set(duong)
-
-    def chon_pf_log(self):
-        duong = filedialog.askopenfilename(
-            parent=self.root,
-            title="Chọn file log Proxifier (không phải proxy_broker.log)",
-            filetypes=[("Log", "*.txt"), ("Tất cả", "*.*")])
-        if duong:
-            self.bien_pf_log.set(duong)
-
-    def luu_proxy_broker(self):
-        try:
-            cfg = proxy_broker_ui.doc_config()
-        except (OSError, json.JSONDecodeError):
-            cfg = {}
-        exe = self.bien_pf_exe.get().strip()
-        cfg = proxy_broker_ui.ap_dung_phat_hien_len_config(exe, cfg)
-        cfg["profile_ppx"] = self.bien_pf_ppx.get().strip() or cfg.get("profile_ppx") or ""
-        cfg["log_file"] = self.bien_pf_log.get().strip() or cfg.get("log_file") or ""
-        self.bien_pf_ppx.set(cfg.get("profile_ppx") or "")
-        self.bien_pf_log.set(cfg.get("log_file") or "")
-        proxy_broker_ui.ghi_config(cfg)
-        self.in_log("Đã lưu cấu hình Proxifier (proxy_broker.json)")
-
-    def chay_proxy_broker(self):
-        self._ap_dung_phat_hien_proxifier(ghi_log=False)
-        self.luu_proxy_broker()
-        if self._proc_proxy_broker and self._proc_proxy_broker.poll() is None:
-            messagebox.showinfo("Proxy Broker", "Broker đang chạy")
-            return
-        try:
-            self._proc_proxy_broker = proxy_broker_ui.chay_broker_daemon()
-        except (OSError, RuntimeError) as loi:
-            messagebox.showerror("Proxy Broker", str(loi))
-            self.in_log(f"[Proxy Broker] Lỗi khởi chạy: {loi}")
-            return
-        con_chay, loi = proxy_broker_ui.kiem_tra_vua_chay(self._proc_proxy_broker)
-        if not con_chay:
-            self._proc_proxy_broker = None
-            messagebox.showerror("Proxy Broker", loi)
-            self.in_log(f"[Proxy Broker] Không chạy được — xem proxy_broker.log")
-            for dong in loi.splitlines()[-5:]:
-                if dong.strip():
-                    self.in_log(f"  {dong}")
-            return
-        chay, pid = proxy_broker_ui.broker_dang_chay(self._proc_proxy_broker)
-        self.in_log(
-            f"[Proxy Broker] Đã khởi chạy nền (PID {pid}). "
-            f"Theo dõi: dòng trạng thái xanh/vàng bên dưới + file proxy_broker.log"
-        )
-        self.cap_nhat_trang_thai_proxy_broker()
-
-    def tim_gan_proxy_moi(self):
-        if self._pf_dang_tim_gan:
-            return
-        self._ap_dung_phat_hien_proxifier(ghi_log=False)
-        self.luu_proxy_broker()
-        ppx = self.bien_pf_ppx.get().strip()
-        exe = self.bien_pf_exe.get().strip()
-        if not exe or not os.path.isfile(exe):
-            messagebox.showwarning("Proxy Broker", "Chọn Proxifier.exe trước.")
-            return
-        if not ppx or not os.path.isfile(ppx):
-            messagebox.showwarning("Proxy Broker", "Chọn Profile .ppx trước.")
-            return
-        self._pf_dang_tim_gan = True
-        self.nut_pf_tim_gan.config(state="disabled")
-        self.nhan_pf_broker_led.config(text="… Đang tìm proxy (ipify)…", foreground="#b8860b")
-        self.in_log("[Proxy Broker] Đang tìm và gắn proxy mới (không cần vào game)...")
-
-        def worker():
-            try:
-                ok, msg, khoi_dong_lai = proxy_broker_ui.chay_tim_gan_proxy_moi(
-                    self._proc_proxy_broker
-                )
-            except (OSError, RuntimeError, subprocess.TimeoutExpired) as loi:
-                ok, msg, khoi_dong_lai = False, str(loi), False
-            self.root.after(
-                0, lambda: self._ket_thuc_tim_gan_proxy(ok, msg, khoi_dong_lai)
-            )
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def _ket_thuc_tim_gan_proxy(self, ok, msg, khoi_dong_lai_daemon=False):
-        self._pf_dang_tim_gan = False
-        if getattr(self, "nut_pf_tim_gan", None):
-            self.nut_pf_tim_gan.config(state="normal")
-        if khoi_dong_lai_daemon:
-            try:
-                self._proc_proxy_broker = proxy_broker_ui.chay_broker_daemon()
-                con_chay, loi = proxy_broker_ui.kiem_tra_vua_chay(self._proc_proxy_broker)
-                if not con_chay:
-                    self._proc_proxy_broker = None
-                    self.in_log(f"[Proxy Broker] Không khởi động lại daemon — {loi[:120]}")
-                else:
-                    self.in_log("[Proxy Broker] Đã khởi động lại daemon sau tìm gán proxy.")
-            except (OSError, RuntimeError) as loi:
-                self._proc_proxy_broker = None
-                self.in_log(f"[Proxy Broker] Không khởi động lại daemon: {loi}")
-        self.cap_nhat_trang_thai_proxy_broker()
-        if ok:
-            self.in_log(f"[Proxy Broker] {msg.splitlines()[0]}")
-            messagebox.showinfo("Proxy Broker", msg)
-        else:
-            self.in_log(f"[Proxy Broker] Không gắn được — {msg.splitlines()[0]}")
-            messagebox.showerror("Proxy Broker", msg)
-
-    def dung_proxy_broker(self):
-        if proxy_broker_ui.dung_broker(self._proc_proxy_broker):
-            self._proc_proxy_broker = None
-            self.in_log("[Proxy Broker] Đã dừng")
-            self.cap_nhat_trang_thai_proxy_broker()
-            return
-        self._proc_proxy_broker = None
-        self.in_log("[Proxy Broker] Không thấy process đang chạy")
-        self.cap_nhat_trang_thai_proxy_broker()
-
-    def _lap_cap_nhat_proxy_broker(self):
-        self.cap_nhat_trang_thai_proxy_broker()
-        self.root.after(2000, self._lap_cap_nhat_proxy_broker)
-
-    def cap_nhat_trang_thai_proxy_broker(self):
-        if not getattr(self, "nhan_pf_trang_thai", None):
-            return
-        try:
-            chuoi, mau, chay = proxy_broker_ui.mo_ta_hien_thi(self._proc_proxy_broker)
-            dong = chuoi.split("\n", 1)
-            self.nhan_pf_broker_led.config(text=dong[0], foreground=mau)
-            self.nhan_pf_trang_thai.config(text=dong[1] if len(dong) > 1 else "")
-            if getattr(self, "khung_pf", None):
-                phu = " — broker đang chạy" if chay else ""
-                self.khung_pf.config(text=f"Proxifier + Proxy Broker{phu}")
-        except tk.TclError:
-            pass
-        st = proxy_broker_ui.doc_state()
-        health = st.get("health")
-        if chay and not self._pf_broker_chay_truoc:
-            self.in_log(f"[Proxy Broker] Đang chạy — health={health or '—'}")
-        if self._pf_broker_chay_truoc and not chay:
-            self.in_log("[Proxy Broker] Đã tắt (process không còn). Xem proxy_broker.log nếu lỗi.")
-        if health != self._pf_health_truoc and health and self._pf_health_truoc:
-            tb = (st.get("thong_bao") or "").strip()
-            self.in_log(f"[Proxy Broker] Health → {health}" + (f" — {tb}" if tb else ""))
-        fo = st.get("failover_luc")
-        if chay and fo and fo != self._pf_failover_luc_truoc:
-            tb = (st.get("thong_bao") or "").strip()
-            self.in_log(
-                "[Proxy Broker] Đã đổi proxy khi game đang chạy — "
-                + (tb if tb else "auto phó bản / train tiếp tục sau khi game nối lại mạng.")
-            )
-            self._pf_failover_luc_truoc = fo
-        px = st.get("proxy_active") or {}
-        gan_luc = px.get("gan_luc")
-        if (
-            chay
-            and health == "healthy"
-            and gan_luc
-            and gan_luc != self._pf_gan_luc_da_login
-            and proxy_broker_ui.doc_config().get("auto_login_sau_gan", True)
-        ):
-            self._proxy_broker_tu_dang_nhap(px, st)
-            self._pf_gan_luc_da_login = gan_luc
-        self._pf_broker_chay_truoc = chay
-        self._pf_health_truoc = health
-        if self._proc_proxy_broker and self._proc_proxy_broker.poll() is not None:
-            self._proc_proxy_broker = None
-
-    def _proxy_broker_tu_dang_nhap(self, proxy_active, state_broker):
-        """Sau khi broker gắn proxy healthy — mở game tài khoản đầu tiên trong danh sách."""
-        if not state_broker.get("cho_phep_login_them", True):
-            self.in_log(
-                "[Proxy Broker] Đã 4 game/IP — chờ slot trước khi tự đăng nhập thêm."
-            )
-            return False
-        ip = proxy_active.get("host", "?")
-        ms = proxy_active.get("latency_ms")
-        phu = f"IP {ip}"
-        if ms is not None:
-            phu += f", ~{ms}ms"
-        cai_dat = cau_hinh.doc_tai_khoan()
-        for khoa in (cau_hinh.KHOA_TK_PHO_BAN, cau_hinh.KHOA_TK_TRAIN):
-            for tk in cai_dat.get(khoa, []):
-                if not (tk.get("ten_dang_nhap") or "").strip():
-                    continue
-                if not tk.get("mat_khau"):
-                    continue
-                ten = tk["ten_dang_nhap"].strip()
-                ly_do = f"[Proxy Broker] Proxy đã gắn ({phu}) — tự mở game đăng nhập {ten}"
-                if self._khoi_dong_luong_dang_nhap(tk, cai_dat, ly_do_log=ly_do):
-                    return True
-        self.in_log("[Proxy Broker] Không có tài khoản (có mật khẩu) để tự đăng nhập.")
-        return False
-
     def luu_cai_dat_dang_nhap(self):
         self.luu_tai_khoan_dang_sua()
         try:
@@ -6874,6 +6633,143 @@ class UngDung:
         return any(luong.pid == pid and luong.is_alive()
                    for luong in list(self.cac_luong_dang_nhap.values()) + [self.luong_tao_nv] if luong)
 
+    @staticmethod
+    def _luong_song(luong):
+        return bool(luong and luong.is_alive())
+
+    def _cham_log_giao(self, chu):
+        if not isinstance(chu, str) or not hasattr(self, "_luc_log_giao"):
+            return
+        if chu.startswith(("[Giao acc chính]", "[Gộp acc chính]", "[Giao dịch ngay]", "[Gộp ",
+                           "[Đăng nhập", "[Tạo nhân vật", "[Xoay vòng]")):
+            self._luc_log_giao = time.monotonic()
+
+    def _ghi_trang_thai_giao(self, chu):
+        self._luc_loi_giao, self._moc_tien_giao = cap_nhat_moc_loi_giao(
+            self._luc_loi_giao, self._moc_tien_giao, chu, time.monotonic())
+
+    def _dang_giao_song(self):
+        return (self._luong_song(self.luong_giao_acc_chinh) or self._luong_song(self.luong_gop_acc_chinh)
+                or self._luong_song(self.luong_giao_dich_ngay))
+
+    def _dang_ban_xoay_tua(self):
+        """Còn việc đang chạy — chưa tính là đứng yên."""
+        if self._luong_song(self.luong_xoay_vong) or self._dang_giao_song():
+            return True
+        if self._luong_song(self.luong_rut_ngoc) or self._luong_song(self.luong_dung_phieu_knb):
+            return True
+        if self._luong_song(self.luong_tao_nv) or self._luong_song(getattr(self, "luong_nang_cap_online", None)):
+            return True
+        if self._dang_nang_cap_vip():
+            return True
+        if getattr(self, "_cho_gop_sau_xv", False) or getattr(self, "_buoc_16h", None):
+            return True
+        if getattr(self, "_job_bat_lai_giao", None) or getattr(self, "_job_bat_lai_gop", None):
+            return True
+        return any(luong.is_alive() for luong in self.cac_luong_dang_nhap.values())
+
+    def _huy_hen_bat_lai_giao(self):
+        for loai in ("giao", "gop"):
+            job = getattr(self, f"_job_bat_lai_{loai}", None)
+            if job is None:
+                continue
+            self.root.after_cancel(job)
+            setattr(self, f"_job_bat_lai_{loai}", None)
+
+    def _dung_giao_de_xoay(self, ly_do):
+        """Dừng giao/gộp đang kẹt. Xoay vòng bật ở nhịp sau, khi luồng giao đã tắt."""
+        self._huy_hen_bat_lai_giao()
+        for luong in (self.luong_giao_acc_chinh, self.luong_gop_acc_chinh, self.luong_giao_dich_ngay):
+            if self._luong_song(luong):
+                luong.dung.set()
+        self._luc_loi_giao = None
+        self._luc_log_giao = time.monotonic()
+        self._xv_sau_dung_giao = True
+        self.in_log(f"[Xoay vòng] {ly_do}")
+
+    def _muon_tu_xoay(self):
+        return self._xoay_vong_sau_giao_dich_bat() and not getattr(self, "_nguoi_dung_xv", False)
+
+    def _chan_tu_xoay(self):
+        """True nếu không bật được (kích hoạt / chưa tích XV). Chỉ log khi đã đến lúc bật."""
+        if kich_hoat.bat_buoc_kich_hoat() and not kich_hoat.da_kich_hoat():
+            if not self._da_bao_dung_yen_kh:
+                self._da_bao_dung_yen_kh = True
+                self.in_log("[Xoay vòng] Đứng yên 10 phút nhưng chưa kích hoạt, không tự bật")
+            return True
+        if not cac_tai_khoan_dang_tich():
+            if not self._da_bao_dung_yen_tk:
+                self._da_bao_dung_yen_tk = True
+                self.in_log("[Xoay vòng] Đứng yên 10 phút nhưng chưa tích XV tài khoản nào, không tự bật")
+            return True
+        return False
+
+    def _bat_xoay_vi_dung_yen(self):
+        if self._chan_tu_xoay():
+            self._xv_sau_dung_giao = False
+            self._luc_dung_yen = time.monotonic()
+            return
+        if not self.luu_cai_dat_xoay_vong():
+            self._luc_dung_yen = time.monotonic()
+            self._xv_sau_dung_giao = False
+            self.in_log("[Xoay vòng] Đứng yên 10 phút nhưng số người mỗi nhóm / số round không hợp lệ, không tự bật")
+            return
+        self._luc_dung_yen = None
+        self._xv_sau_dung_giao = False
+        self._da_bao_dung_yen_kh = False
+        self._da_bao_dung_yen_tk = False
+        tu_nhom_1 = getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
+        self.in_log("[Xoay vòng] Đứng yên 10 phút không giao dịch và không xoay vòng — tự bắt đầu xoay vòng")
+        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1, nguoi_dung=False)
+
+    def _giam_sat_dung_yen_xoay_tua(self):
+        """Giao dịch lỗi hoặc bị cắt mà không còn việc: 10 phút thì bật xoay vòng, không đứng đến sáng."""
+        bay = time.monotonic()
+        xv_song = self._luong_song(self.luong_xoay_vong)
+        giao_song = self._dang_giao_song()
+        if giao_song and not self._giao_vua_song:
+            self._luc_log_giao = bay
+        self._giao_vua_song = giao_song
+        co_lich = bool(getattr(self, "_buoc_16h", None) or getattr(self, "_cho_gop_sau_xv", False))
+        dang_ban = self._dang_ban_xoay_tua()
+        if dang_ban:
+            if xv_song or giao_song or co_lich:
+                self._tung_co_viec = True
+            self._luc_dung_yen = None
+            # Giao/gộp/lịch đang chạy thì hết hiệu lực nút Dừng xoay vòng — xong việc vẫn được tự bật lại.
+            if not xv_song and (giao_song or co_lich):
+                self._nguoi_dung_xv = False
+            muon = self._muon_tu_xoay()
+            co_tk = bool(cac_tai_khoan_dang_tich())
+            loi_lau = (self._luc_loi_giao is not None and nen_bo_giao_vi_ket(
+                bay - self._luc_loi_giao, dang_giao=True, dang_xv=xv_song, bat_tuy_chon=muon,
+                co_tai_khoan=co_tk, nguoi_dung_xv=False))
+            im = bay - self._luc_log_giao if self._luc_log_giao is not None else 0
+            im_lau = nen_bo_giao_vi_ket(
+                im, dang_giao=giao_song, dang_xv=xv_song, bat_tuy_chon=muon,
+                co_tai_khoan=co_tk, nguoi_dung_xv=False)
+            if (loi_lau or im_lau) and not self._chan_tu_xoay():
+                self._dung_giao_de_xoay(
+                    "Giao dịch lỗi 10 phút không sang được nhân vật sau — dừng giao dịch, bắt đầu xoay vòng"
+                    if loi_lau else
+                    "Giao dịch đứng yên 10 phút không tiến triển — dừng giao dịch, bắt đầu xoay vòng")
+            return
+        if self._xv_sau_dung_giao and self._muon_tu_xoay():
+            self._bat_xoay_vi_dung_yen()
+            return
+        self._xv_sau_dung_giao = False
+        if not getattr(self, "_tung_co_viec", False) or not self._muon_tu_xoay():
+            self._luc_dung_yen = None
+            return
+        if self._luc_dung_yen is None:
+            self._luc_dung_yen = bay
+            return
+        if not nen_bat_xoay_sau_dung_yen(
+                bay - self._luc_dung_yen, bat_tuy_chon=True, co_tai_khoan=bool(cac_tai_khoan_dang_tich()),
+                dang_ban=False, nguoi_dung_xv=False, tung_co_viec=True):
+            return
+        self._bat_xoay_vi_dung_yen()
+
     def giam_sat_dang_nhap(self):
         """Mỗi 3 giây xem có nhân vật nào trong tab Tài khoản bị diss không, có thì mở game đăng nhập lại."""
         try:
@@ -6884,9 +6780,21 @@ class UngDung:
                 self.loi_giam_sat = str(loi)
                 self.in_log(f"Lỗi tự đăng nhập (kiểm tra tai_khoan.json):\n{traceback.format_exc()}")
         try:
+            self._lich_lam_moi_0h_xv()
+        except Exception:
+            self.in_log(f"Lỗi làm mới danh sách xoay vòng (0h)\n{traceback.format_exc()}")
+        try:
             self._lich_giao_hang_ngay()
         except Exception:
             self.in_log(f"Lỗi lịch giao dịch\n{traceback.format_exc()}")
+        try:
+            self._lich_gop_tu_dong()
+        except Exception:
+            self.in_log(f"Lỗi lịch gộp đồ\n{traceback.format_exc()}")
+        try:
+            self._giam_sat_dung_yen_xoay_tua()
+        except Exception:
+            self.in_log(f"Lỗi theo dõi đứng yên\n{traceback.format_exc()}")
         self.root.after(3000, self.giam_sat_dang_nhap)
 
     def _nhan_lich(self):
@@ -6922,6 +6830,26 @@ class UngDung:
         cau_hinh.dat_chung({khoa_moc_giao(moc): hom for moc in cac_moc})
         for moc in cac_moc:
             self.in_log(f"[{nhan_moc_giao(moc)}] {ly_do}")
+
+    def _danh_dau_va_lam_moi_0h(self, hom):
+        """Một lần/ngày khi bật «Qua 0h: làm mới danh sách». Trả True nếu vừa chạy làm mới."""
+        if getattr(self, "_lam_moi_0h_hom", "") == hom:
+            return False
+        if not cau_hinh.chung().get("xv_ngay_moi", True):
+            return False
+        self._lam_moi_0h_hom = hom
+        self._thuc_hien_lam_moi_danh_sach_xoay_vong(tu_dong=True, bat_dau_sau=False)
+        return True
+
+    def _lich_lam_moi_0h_xv(self):
+        """Đầu ngày mới: làm mới bộ đếm phó bản + tiến trình XV; chờ giao xong thì xoay từ nhóm 1."""
+        bay_gio = datetime.now()
+        if not trong_khung_lam_moi_0h_xv(bay_gio):
+            return
+        hom = bay_gio.date().isoformat()
+        if not self._danh_dau_va_lam_moi_0h(hom):
+            return
+        self.in_log("[Xoay vòng] Qua 0h: tự làm mới danh sách phó bản (chờ giao xong rồi xoay từ nhóm 1)")
 
     def _bat_giao_ngay_16h(self):
         """Bấm đúng nút Giao dịch ngay. False nếu xoay vòng chưa ở đoạn đi phó bản."""
@@ -6969,6 +6897,15 @@ class UngDung:
             self._dung_giao_het_khung(hom, moc)
             return
         nhan = self._nhan_lich()
+        if moc == (0, 0) and buoc is None:
+            da_lam = self._danh_dau_va_lam_moi_0h(hom)
+            luu_giao_acc_chinh(tien_trinh={})
+            if getattr(self, "nhan_giao_acc_chinh", None):
+                self.nhan_giao_acc_chinh.configure(text=self._mo_ta_tien_trinh_gac())
+            if da_lam:
+                self.in_log(f"[{nhan}] Mốc 0h: làm mới danh sách xoay vòng + tiến trình Giao acc chính")
+            elif getattr(self, "_lam_moi_0h_hom", "") == hom:
+                self.in_log(f"[{nhan}] Mốc 0h: reset tiến trình Giao acc chính (danh sách xoay vòng đã làm mới lúc 0h)")
         if buoc is None:
             ket = self._bat_giao_ngay_16h()
             if ket is None:
@@ -7009,7 +6946,7 @@ class UngDung:
             if not getattr(self, "_da_dung_xv_16h", False):
                 self._da_dung_xv_16h = True
                 self.in_log(f"[{nhan}] Giao dịch ngay xong, dừng xoay vòng rồi bật Giao dịch cho acc chính")
-                self.bat_tat_xoay_vong()
+                self.bat_tat_xoay_vong(nguoi_dung=False)
             return
         if not all(self.bien_gac[k].get().strip() for k in ("tai_khoan", "mat_khau", "nhan_vat")):
             self.in_log(f"[{nhan}] Chưa điền acc chính, không bật Giao dịch cho acc chính")
@@ -7021,6 +6958,55 @@ class UngDung:
         elif not getattr(self, "_da_log_cho_gac_16h", False):
             self._da_log_cho_gac_16h = True
             self.in_log(f"[{nhan}] Chưa bật được Giao dịch cho acc chính, sẽ thử lại")
+
+    def _lich_gop_tu_dong(self):
+        """Mỗi ngày qua mốc HH:MM trong cấu hình gộp: tự Bắt đầu gộp đồ (một lần/ngày)."""
+        gio = gio_gop_tu_dong()
+        if not gio:
+            self._da_log_cho_gop_lich = False
+            return
+        bay_gio = datetime.now()
+        hom = bay_gio.date().isoformat()
+        chung = cau_hinh.chung()
+        khoa = khoa_ngay_gop(gio)
+        if chung.get(khoa) == hom:
+            return
+        if not den_gio_gop_tu_dong(bay_gio, chung.get(khoa) or "", gio):
+            return
+        if getattr(self, "_buoc_16h", None):
+            if not getattr(self, "_da_log_cho_gop_lich", False):
+                self._da_log_cho_gop_lich = True
+                self.in_log(f"[Gộp {nhan_moc_giao(gio)}] Đang lịch giao acc chính, chờ xong rồi mới tự gộp")
+            return
+        if getattr(self, "_cho_gop_sau_xv", False):
+            return
+        if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
+            return
+        if self.dang_giao_acc_chinh():
+            if not getattr(self, "_da_log_cho_gop_lich", False):
+                self._da_log_cho_gop_lich = True
+                self.in_log(f"[Gộp {nhan_moc_giao(gio)}] Đang giao acc chính, chờ xong rồi mới tự gộp")
+            return
+        if self.luong_giao_dich_ngay and self.luong_giao_dich_ngay.is_alive():
+            if not getattr(self, "_da_log_cho_gop_lich", False):
+                self._da_log_cho_gop_lich = True
+                self.in_log(f"[Gộp {nhan_moc_giao(gio)}] Đang Giao dịch ngay, chờ xong rồi mới tự gộp")
+            return
+        self._da_log_cho_gop_lich = False
+        # Lịch gộp đúng 00:00: xong thì bỏ nhóm đang dở, xoay vòng lại từ nhóm 1.
+        if gio == (0, 0):
+            self._lam_moi_0h_hom = hom
+        nhan = nhan_moc_giao(gio)
+        truoc = bool(self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive())
+        truoc |= bool(getattr(self, "_cho_gop_sau_xv", False))
+        self.bat_tat_gop_acc_chinh(tu_dong=True)
+        sau = bool(self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive())
+        sau |= bool(getattr(self, "_cho_gop_sau_xv", False))
+        if sau and not truoc:
+            cau_hinh.dat_chung({khoa: hom})
+            if gio == (0, 0):
+                self._chan_xv_khi_gop_lich = True
+            self.in_log(f"[Gộp {nhan}] Tự bật gộp đồ về acc chính (lịch {chuoi_gio(gio)})")
 
     def _giam_sat_dang_nhap(self):
         cai_dat = cau_hinh.doc_tai_khoan()
@@ -7054,7 +7040,6 @@ class UngDung:
             xoay_vong |= self.luong_giao_acc_chinh.cac_tai_khoan()
         if self.luong_gop_acc_chinh:
             xoay_vong |= self.luong_gop_acc_chinh.cac_tai_khoan()
-        broker_chay, _ = proxy_broker_ui.broker_dang_chay(self._proc_proxy_broker)
         for tai_khoan in self._tai_khoan_tu_mo_lai_khi_diss(cai_dat):
             if (tai_khoan.get("ten_dang_nhap") or "").lower() in xoay_vong:
                 continue
@@ -7073,25 +7058,6 @@ class UngDung:
                 cai_dat=cai_dat,
                 ly_do_log=f"Tài khoản {ten}{nhan_vat} không có cửa sổ game nào, tự mở game và đăng nhập",
             )
-
-        if broker_chay:
-            for tai_khoan in self._tai_khoan_pho_ban_mat_cua_so(cai_dat):
-                ten = (tai_khoan.get("ten_dang_nhap") or "").strip()
-                if (ten in self.cac_luong_dang_nhap or ten in self.tai_khoan_tam_dung
-                        or time.time() - self.luc_vao_game.get(ten, 0) < GIAY_CHO_SAU_KHI_VAO_GAME):
-                    continue
-                if sum(not luong.cho_nguoi_choi for luong in self.cac_luong_dang_nhap.values()
-                       ) >= cai_dat["so_game_mo_cung_luc"]:
-                    break
-                nhan_vat = f" ({tai_khoan['nhan_vat']})" if tai_khoan.get("nhan_vat") else ""
-                self._khoi_dong_luong_dang_nhap(
-                    tai_khoan,
-                    cai_dat=cai_dat,
-                    ly_do_log=(
-                        f"[Proxy Broker] {ten}{nhan_vat} mất cửa sổ khi đang phó bản — "
-                        "tự mở game đăng nhập lại (auto PMP tiếp tục sau vào game)"
-                    ),
-                )
 
     # ---------- Log ----------
 
@@ -7115,6 +7081,7 @@ class UngDung:
         self.o_log.configure(state="disabled")
 
     def in_log(self, chu):
+        self._cham_log_giao(chu)
         dong_ui = f"[{time.strftime('%H:%M:%S')}] {chu}\n"
         hom_nay = time.strftime("%Y-%m-%d")
         if hom_nay != self._nhat_ky_hom_nay:
@@ -7246,6 +7213,7 @@ class UngDung:
                 if not (self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive()) \
                         or noi_dung[0].startswith(("Xong", "Đã dừng", "Dừng:", "Lỗi")):
                     self.nut_giao_acc_chinh.configure(text="Bắt đầu")
+                self._ghi_trang_thai_giao(noi_dung[0])
                 if noi_dung[0].startswith("Xong"):
                     self._lan_tu_bat_giao = 0
                     self.xoay_vong_sau_giao_acc_chinh()
@@ -7256,6 +7224,8 @@ class UngDung:
                 if not (self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive()) \
                         or noi_dung[0].startswith(("Xong", "Đã dừng", "Dừng:", "Lỗi")):
                     self.nut_gop_acc_chinh.configure(text="Bắt đầu")
+                    self._chan_xv_khi_gop_lich = False
+                self._ghi_trang_thai_giao(noi_dung[0])
                 if noi_dung[0].startswith("Xong"):
                     self._lan_tu_bat_gop = 0
                     self.xoay_vong_sau_gop_acc_chinh()

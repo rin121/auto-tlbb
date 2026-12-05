@@ -262,6 +262,10 @@ GIAY_GUI_LAI_CHAY = 2
 GIAY_CHO_VE_DAI_LY = 90
 GIAY_GIUA_HAI_LAN_VE_THANH = 15
 GIAY_CHO_CUA_SO = 6
+# Sau F12 / load map Lua đôi khi trả trống vài giây — chờ đọc vị trí lâu hơn trước khi bỏ cuộc.
+GIAY_CHO_DOC_VI_TRI_GIAO = 12
+GIAY_CHO_SAT_ACC_CHINH = 10
+SO_LAN_CHAY_SAT_LAI = 2
 GIAY_CHO_CAT = 2.5
 # Nghỉ giữa hai lần cất túi→rương / túi→TCCN (đổi phiếu + dọn túi).
 GIAY_GIUA_HAI_LAN_CAT = 0.5
@@ -269,6 +273,8 @@ GIAY_GIUA_HAI_LAN_CAT = 0.5
 GIAY_GIUA_RUT_KHO = 0.5
 SO_LAN_THU_CAT = 2
 SO_LAN_HOP_THANH_TOI_DA = 2000
+# Một lần gọi _hop_thanh_phieu (sau mỗi đợt giao): tránh kẹt UI/GDI hàng chục phút.
+GIAY_HOP_THANH_MOT_LAN = 120
 # Vài cú bấm không trừ túi (server chưa kịp) không được cắt vòng đổi.
 SO_LAN_HUT_LIEN_TIEP = 40
 GIAY_XAC_NHAN_PHIEU = 0.25
@@ -1180,8 +1186,10 @@ class GiaoAccChinhEngine:
         except (OSError, AttributeError) as loi:
             self.in_log(f"{ten}: không bấm được F12 ({loi})")
 
-    def _doc_hai_ben_giao(self, game, giay=6):
+    def _doc_hai_ben_giao(self, game, giay=None):
         """Đọc vị trí acc chính và acc phụ; chờ tối đa giay nếu Lua trả về trống lúc F12/load."""
+        if giay is None:
+            giay = GIAY_CHO_DOC_VI_TRI_GIAO
         het = time.time() + giay
         a = b = None
         while time.time() < het:
@@ -1192,8 +1200,10 @@ class GiaoAccChinhEngine:
             self.dung.wait(0.25)
         return a, b
 
-    def _cho_san_sang_giao(self, game, ten, giay=6):
-        """Sau khi chạy sát: chờ cùng map + đủ gần để GiaoDich._lai_gan không fail ngay."""
+    def _cho_san_sang_giao(self, game, ten, giay=None):
+        """Sau khi chạy sát: chờ cùng map + đủ gần để GiaoDich._lai_gan không fail ngay. Trả về True nếu sẵn sàng."""
+        if giay is None:
+            giay = GIAY_CHO_SAT_ACC_CHINH
         ten_chinh = self.tk_chinh["nhan_vat"]
 
         def san_sang():
@@ -1202,15 +1212,28 @@ class GiaoAccChinhEngine:
                 return False
             return math.hypot(a["x"] - b["x"], a["y"] - b["y"]) <= KHOANG_CACH_GIAO_DICH + 1
 
-        if not self._cho(san_sang, giay, 0.2):
-            self.in_log(f"{ten}: chưa chắc sát {ten_chinh} sau {giay}s — vẫn thử giao")
+        if self._cho(san_sang, giay, 0.2):
+            return True
+        self.in_log(f"{ten}: chưa chắc sát {ten_chinh} sau {giay}s — vẫn thử giao")
+        return False
+
+    def _chay_sat_theo_chinh_neu_co_vi_tri(self, game, ten):
+        """Chạy acc phụ tới acc chính nếu đọc được hai bên cùng map."""
+        a, b = self._doc_hai_ben_giao(game, giay=8)
+        if a and b and cung_map_giao_dich(a, b):
+            self._chay_sat_xy(game, ten, a["x"], a["y"])
+            return True
+        return False
 
     def _chuan_bi_giao_gan(self, game, ten):
         """Acc phụ tự về Đại Lý (nếu cần) rồi chạy tới acc chính — không bắt acc chính chạy NPC."""
         ten_chinh = self.tk_chinh["nhan_vat"]
         a, b = self._doc_hai_ben_giao(game)
         if not a or not b:
-            self.in_log(f"{ten}: chưa đọc được vị trí hai bên, vẫn thử giao dịch")
+            self.dung.wait(0.6)
+            a, b = self._doc_hai_ben_giao(game)
+        if not a or not b:
+            self.in_log(f"{ten}: chưa đọc được vị trí hai bên sau {GIAY_CHO_DOC_VI_TRI_GIAO}s, vẫn thử giao dịch")
             return
         if not cung_map_giao_dich(a, b):
             if not la_dai_ly(b.get("map") or ""):
@@ -1237,8 +1260,15 @@ class GiaoAccChinhEngine:
             raise
         except (LoiLua, OSError, LoiGiaoAccChinh, AttributeError, TypeError, ValueError) as loi:
             self.in_log(f"{ten}: không chạy sát được ({loi}), vẫn giao dịch lại")
-        else:
-            self._cho_san_sang_giao(game, ten, giay=5)
+        for lan in range(SO_LAN_CHAY_SAT_LAI):
+            if self._cho_san_sang_giao(game, ten):
+                return
+            if lan + 1 >= SO_LAN_CHAY_SAT_LAI:
+                break
+            self.in_log(f"{ten}: chưa đứng sát {ten_chinh} — chạy lại gần lần {lan + 2}/{SO_LAN_CHAY_SAT_LAI}")
+            if not self._chay_sat_theo_chinh_neu_co_vi_tri(game, ten):
+                self.dung.wait(0.5)
+                self._chay_sat_theo_chinh_neu_co_vi_tri(game, ten)
 
     def _thoat_game_pho_ban(self, game, ten):
         if not game:
@@ -1346,6 +1376,7 @@ class GiaoAccChinhEngine:
                     self.in_log(f"{loi} — vẫn giao dịch (tự chạy lại gần {ten_chinh})")
             lan_loi = 0
             lan_diss = 0
+            lan_khong_tien = 0
             self._da_f12_hien_khi_giao = False
             while cac_o:
                 self._kiem_tra_dung()
@@ -1406,7 +1437,16 @@ class GiaoAccChinhEngine:
                             mon_bo_qua.append((o[0], ma, so, ten_vat))
                     self._xep_tui_sau_giao(game, ten)
                     bo_qua = self._gan_bo_qua_sau_xep(game, mon_bo_qua)
-                    cac_o = self._do_can_giao(game, bo_qua)
+                    sau_giao = self._do_can_giao(game, bo_qua)
+                    if len(sau_giao) >= len(cac_o) and len(lan_nay) > 0:
+                        lan_khong_tien += 1
+                        if lan_khong_tien >= 8:
+                            self.in_log(f"{ten}: giao {len(cac_o)} ô không giảm sau 8 lần "
+                                        "(đổi phiếu/lặp lại?) — bỏ qua acc, lần sau thử lại")
+                            return False
+                    else:
+                        lan_khong_tien = 0
+                    cac_o = sau_giao
                     # Rương/TCCN: túi trống sau giao → kiểm còn món trong kho đó, còn thì rút tiếp.
                     if not cac_o and getattr(self, "rut_truoc_giao", False) and pha in ("kho", "tccn"):
                         kq_rut = self._rut_do_gop(game, ten)
@@ -2212,7 +2252,12 @@ class GiaoAccChinhEngine:
         self._thieu_phieu_20k = ""
         self._da_bao_bo_20k = False
         self._doc_thong_bao_doi()
+        het_gio = time.monotonic() + GIAY_HOP_THANH_MOT_LAN
         while da_doi < SO_LAN_HOP_THANH_TOI_DA:
+            if time.monotonic() > het_gio:
+                self.in_log(f"{ten}: hợp thành quá {GIAY_HOP_THANH_MOT_LAN} giây/lượt — dừng, sang giao dịch "
+                            f"(đã đổi {da_doi} lần)")
+                break
             self._kiem_tra_dung()
             try:
                 muc = self._so_phieu_theo_muc()

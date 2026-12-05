@@ -245,5 +245,34 @@ class TestXoayVongTaoKhiThieu(unittest.TestCase):
         self.assertEqual(tao.call_args[0][2]["so_nhan_vat"], 3)
 
 
+class TestDangNhapKiemTraThatBai(unittest.TestCase):
+    def test_lam_buoc_thong_bao_kiem_tra_that_bai(self):
+        luong = dang_nhap.LuongDangNhap({"ten_dang_nhap": "tk1", "mat_khau": "x"}, {}, queue.Queue())
+        lua = MagicMock()
+        with patch.object(dang_nhap, "noi_dung_thong_bao", return_value="Đăng nhập kiểm tra thất bại"):
+            with self.assertRaises(dang_nhap.LoiCanMoLaiClient):
+                luong.lam_buoc(lua, "thong_bao", 0)
+
+    def test_chay_cac_lan_tat_client_va_thu_lai(self):
+        luong = dang_nhap.LuongDangNhap(
+            {"ten_dang_nhap": "tk1", "mat_khau": "x"}, {"so_lan_thu_toi_da": 2}, queue.Queue())
+        luong.pid = 4242
+        goi = {"n": 0}
+
+        def mot_lan(lan, so_lan):
+            goi["n"] += 1
+            if goi["n"] == 1:
+                raise dang_nhap.LoiCanMoLaiClient("Đăng nhập kiểm tra thất bại")
+            luong.thanh_cong = True
+
+        with patch.object(luong, "dang_nhap_mot_lan", side_effect=mot_lan), \
+                patch.object(luong, "nang_cap_sau_dang_nhap"), \
+                patch.object(luong, "_tat_client_de_mo_lai") as tat, \
+                patch.object(luong, "dung", threading.Event()):
+            luong._chay_cac_lan()
+        tat.assert_called_once()
+        self.assertTrue(luong.thanh_cong)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,6 +39,16 @@ def bam_f12(hwnd):
     win32api.PostMessage(hwnd, win32con.WM_KEYUP, VK_F12, len)
 
 
+def dang_danh_trong_sat_tinh(luong):
+    """Đang đánh Sát Tinh: không F12 — đứng yên ẩn người dễ làm trưởng nhóm không đọc được quanh mình."""
+    if getattr(luong, "danh_npc_do_sat_tinh", False):
+        return True
+    if not getattr(luong, "vung_pho_ban", None):
+        return False
+    from pho_ban_pmp import la_sat_tinh
+    return la_sat_tinh(getattr(luong, "map_hien_tai", "") or "")
+
+
 def dang_bo_qua_f12(luong, game):
     """Đang đăng nhập / giao acc chính / VIP…: không F12 — ẩn người thì GetPlayerFromList không thấy để giao dịch."""
     fn = getattr(luong, "dang_tu_dang_nhap", None)
@@ -66,7 +76,7 @@ def vong_an_nguoi_choi(luong):
         game = getattr(luong, "game", None)
         if game is None:
             continue
-        if dang_bo_qua_f12(luong, game):
+        if dang_bo_qua_f12(luong, game) or dang_danh_trong_sat_tinh(luong):
             truoc = None
             da_bam = False
             continue

@@ -44,8 +44,8 @@ from giao_dich import (GIAY_GUI_LAI_VI_TRI, KHOANG_CACH_GIAO_DICH, GiaoDich, Loi
 from giao_dich_ngay import bat_lai_auto, tam_dung_auto
 from lua_game import LoiLua
 from moi_nhom import doc_nhom
-from nhan_vat_moi import (LuongTaoNhanVat, NhanDoTanThu, cac_ten_nhan_vat, da_xong, san_sang_di_pho_ban,
-                          ten_sai_rule, ten_thuc)
+from nhan_vat_moi import (LuongTaoNhanVat, NhanDoTanThu, cac_ten_nhan_vat, da_san_sang_round_trong_game, da_xong,
+                          san_sang_di_pho_ban, ten_sai_rule, ten_thuc)
 from pho_ban_pmp import (GIAY_MOT_VONG, MA_DANG_THEO_DOI, MA_THEO_DOI, MAP_DAI_LY, MAP_LAC_DUONG, PhoBanPMP, cai_dat_pmp,
                          chuan_bi_ve_thanh, dang_chay_vong, dat_chan_vong_moi, dat_phien_xoay_vong, dong_y_theo_doi_popup,
                          hom_nay, la_dai_ly, la_dia_phu, la_lac_duong, la_map_trong_pho_ban, roi_dia_phu)
@@ -88,13 +88,85 @@ GIAY_CHO_RA_LAC_DUONG = 15
 SO_LAN_THU_GIAO_DICH = 3
 GIAY_GIUA_HAI_LAN_GIAO_DICH = 4
 GIAY_KIEM_TRA = 3
+# thong_tin() rỗng khi load map (VM chậm) — không coi là diss ngay nếu cửa sổ game còn.
+GIAY_TV_CHO_THONG_TIN = 18
+
+
+def tv_con_trong_game(tv, co_thong_tin, bay_gio):
+    """Còn client / cửa sổ: thong_tin() có thể trống vài giây khi load (máy ảo chậm)."""
+    if co_thong_tin:
+        tv.xv_luc_thong_tin_fail = None
+        return True
+    if tv.hwnd and win32gui.IsWindow(tv.hwnd):
+        luc = getattr(tv, "xv_luc_thong_tin_fail", None)
+        if luc is None:
+            tv.xv_luc_thong_tin_fail = bay_gio
+            return True
+        if bay_gio - luc < GIAY_TV_CHO_THONG_TIN:
+            return True
+    tv.xv_luc_thong_tin_fail = None
+    return False
+
+
 # Server reset lượt phó bản lúc 0h; chờ thêm chút phòng giờ máy lệch với server.
 GIAY_CHO_SAU_NUA_DEM = 60
+# Giao dịch lỗi / bị cắt khung giờ mà không còn xoay vòng: đứng yên chừng này thì bỏ giao, bật xoay vòng.
+GIAY_DUNG_YEN_BAT_XOAY = 10 * 60
 KHOA_CHUNG_NHOM = ("bat_moi_nhom", "truong_nhom", "bat_moi_nhan_vat_auto", "danh_sach_moi")
 
 
 class _Dung(Exception):
     pass
+
+
+def _so_tien_do_trang_thai(chu):
+    """'3/9: tên' → 3. Trạng thái không phải tiến độ nhân vật → None."""
+    dau = (chu or "").split(":", 1)[0].strip()
+    if "/" not in dau:
+        return None
+    so = dau.split("/", 1)[0]
+    if not so.isdigit():
+        return None
+    return int(so)
+
+
+def cap_nhat_moc_loi_giao(luc_loi, moc, chu, bay_gio):
+    """Giữ lúc bắt đầu chuỗi lỗi giao dịch.
+
+    Sang nhân vật sau hoặc «Xong» thì xóa (đang có tiến triển).
+    Lỗi rồi chạy lại đúng nhân vật đang kẹt thì giữ mốc — đủ 10 phút sẽ bỏ giao, xoay vòng.
+    """
+    chu = chu or ""
+    if chu.startswith("Xong"):
+        return None, None
+    so = _so_tien_do_trang_thai(chu)
+    if so is not None:
+        if luc_loi is not None and (moc is None or so <= moc):
+            return luc_loi, so if moc is None else moc
+        if moc is None or so > moc:
+            return None, so
+        return luc_loi, moc
+    if chu.startswith(("Dừng:", "Lỗi")):
+        if luc_loi is None:
+            return bay_gio, moc
+        return luc_loi, moc
+    return luc_loi, moc
+
+
+def nen_bat_xoay_sau_dung_yen(giay_im, *, bat_tuy_chon, co_tai_khoan, dang_ban, nguoi_dung_xv, tung_co_viec,
+                              nguong=GIAY_DUNG_YEN_BAT_XOAY):
+    """Không còn giao dịch và không còn xoay vòng đủ lâu thì tự bật xoay vòng."""
+    if dang_ban or nguoi_dung_xv or not bat_tuy_chon or not tung_co_viec or not co_tai_khoan:
+        return False
+    return giay_im >= nguong
+
+
+def nen_bo_giao_vi_ket(giay, *, dang_giao, dang_xv, bat_tuy_chon, co_tai_khoan, nguoi_dung_xv,
+                       nguong=GIAY_DUNG_YEN_BAT_XOAY):
+    """Giao/gộp đang kẹt (lỗi lặp hoặc không log) trong khi xoay vòng không chạy."""
+    if dang_xv or not dang_giao or nguoi_dung_xv or not bat_tuy_chon or not co_tai_khoan:
+        return False
+    return giay >= nguong
 
 
 def khoa_sap_xep_tai_khoan(ten):
@@ -390,6 +462,63 @@ def bo_sung_hang_cho(hang_cho, ds, so_round, sai_rule, thu_lai, da_xong_fn=None)
             hang_cho[r].append(tk)
             them.append(nv)
     return them
+
+
+def bo_tk_nhom_lien_ke_tab(ds, tk_on, r, n_mot_nhom, da_xong=None):
+    """
+    Một nhóm = N acc liền nhau trong tab (thứ tự tăng dần). Bổ sung acc còn thiếu trong cùng khối
+    với tk_on (vd. cosato10+cosato12 → cosato13, không cosato1).
+    """
+    da_xong = da_xong or da_xong_hom_nay
+    if not tk_on or len(tk_on) >= n_mot_nhom:
+        return []
+    sap = sorted(ds, key=lambda tk: khoa_sap_xep_tai_khoan(tk["ten_dang_nhap"]))
+    idx = [sap.index(t) for t in tk_on if t in sap]
+    if not idx:
+        return []
+    k = min(idx) // n_mot_nhom
+    block = sap[k * n_mot_nhom:(k + 1) * n_mot_nhom]
+    khoa = {(t["ten_dang_nhap"] or "").lower() for t in tk_on}
+    bo = []
+    for tk in block:
+        if len(tk_on) + len(bo) >= n_mot_nhom:
+            break
+        ten_d = tk["ten_dang_nhap"]
+        kl = ten_d.lower()
+        if kl in khoa:
+            continue
+        if da_xong(ten_round(ten_d, r)):
+            continue
+        bo.append(tk)
+        khoa.add(kl)
+    return bo
+
+
+def bo_tk_nhom_online_thieu(ds, tk_on, r, them_nv, n_mot_nhom, hang_r=None, da_xong=None):
+    """
+    Tiếp tục nhóm dở: ưu tiên khối N acc liền nhau trong tab; them_nv chỉ dùng khi khớp acc trong khối.
+    """
+    bo = bo_tk_nhom_lien_ke_tab(ds, tk_on, r, n_mot_nhom, da_xong)
+    if bo:
+        return bo
+    da_xong = da_xong or da_xong_hom_nay
+    if not tk_on or len(tk_on) >= n_mot_nhom:
+        return []
+    khoa = {(t["ten_dang_nhap"] or "").lower() for t in tk_on}
+    for nv in them_nv or []:
+        if len(tk_on) + len(bo) >= n_mot_nhom:
+            break
+        for tk in ds:
+            ten_d = tk["ten_dang_nhap"]
+            if chuan_hoa(ten_round(ten_d, r)) != chuan_hoa(nv):
+                continue
+            k = ten_d.lower()
+            if k in khoa or da_xong(nv):
+                break
+            bo.append(tk)
+            khoa.add(k)
+            break
+    return bo
 
 
 def xep_lai_dang_nhap_loi(hang, cac_tk, r, thu_lai):
@@ -978,7 +1107,14 @@ class LuongXoayVong(threading.Thread):
                     self.in_log(f"Round {r + 1} bỏ qua {len(het)} nhân vật đã hết lượt hôm nay: {', '.join(het)}")
         # Mỗi round một hàng chờ tài khoản theo số tăng dần; mỗi nhóm lấy N acc đầu hàng còn phải đi round đó, nên
         # acc đã xong / bị loại (sai rule) không chiếm chỗ, nhóm luôn ghép đủ N người.
-        tt = doc_xv_tien_trinh(ds, self.che_do_test, self.chi_sat_tinh, so_round)
+        # tu_nhom_1: giao dịch 0h / làm mới / chạy lại từ đầu — bỏ nhóm đang dở, đi từ nhóm 1.
+        reset_nhom = self.tu_nhom_1
+        if reset_nhom:
+            self.tu_nhom_1 = False
+            tt = None
+            self.in_log("Reset nhóm: bắt đầu lại từ nhóm 1, không tiếp nhóm đang dở")
+        else:
+            tt = doc_xv_tien_trinh(ds, self.che_do_test, self.chi_sat_tinh, so_round)
         r_dau = None
         r_luu = None
         giu_so_nhom = False
@@ -997,8 +1133,7 @@ class LuongXoayVong(threading.Thread):
             self._xv_thu_lai = {}
         hop_le = [tk for tk in ds if tk["ten_dang_nhap"].lower() not in self.tk_sai_rule]
         dang_saved = tt.get("dang_round") if tt else None
-        if self.tu_nhom_1:
-            self.tu_nhom_1 = False
+        if reset_nhom:
             r_on, tk_on = None, []
         elif dang_saved and dang_saved.get("thanh_vien"):
             try:
@@ -1014,30 +1149,35 @@ class LuongXoayVong(threading.Thread):
                             f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)} "
                             f"— không theo nhân vật online lệch round")
             else:
-                r_on, tk_on = chon_round_online(hop_le, self._ten_dang_online(), so_round)
+                r_on, tk_on = None, []
         else:
-            r_on, tk_on = chon_round_online(hop_le, self._ten_dang_online(), so_round)
+            # Nhóm = N acc liền nhau trong tab theo hàng chờ, không kéo acc đang online (cosato10…) lên đầu.
+            r_on, tk_on = None, []
         if tk_on:
             tk_on = tk_on[:n_mot_nhom]
             tiep_nhom_da_luu = bool(dang_saved and dang_saved.get("thanh_vien") and r_on == r_luu)
-            if not tiep_nhom_da_luu and r_luu is not None and r_luu > r_on:
-                khoa_on = {chuan_hoa(t) for t in self._ten_dang_online() if t}
-                tk_luu = [tk for tk in hop_le
-                          if chuan_hoa(ten_round(tk["ten_dang_nhap"], r_luu)) in khoa_on
-                          and not da_xong_hom_nay(ten_round(tk["ten_dang_nhap"], r_luu))]
-                if len(tk_luu) >= len(tk_on):
-                    r_on, tk_on = r_luu, tk_luu[:n_mot_nhom]
-                    tiep_nhom_da_luu = True
+            bo = bo_tk_nhom_lien_ke_tab(hop_le, tk_on, r_on, n_mot_nhom)
+            if bo:
+                tk_on = tk_on + bo[:n_mot_nhom - len(tk_on)]
             dua_len_dau_hang(hang_cho[r_on], tk_on)
+            if len(tk_on) < n_mot_nhom and (tiep_nhom_da_luu or (tt and so_nhom > 0)):
+                them_truoc = bo_sung_hang_cho(hang_cho, hop_le, so_round, self.tk_sai_rule, self._xv_thu_lai)
+                bo = bo_tk_nhom_online_thieu(hop_le, tk_on, r_on, them_truoc, n_mot_nhom)
+                if bo:
+                    self.in_log(
+                        f"Nhóm dở thiếu {n_mot_nhom - len(tk_on)} người — ghép thêm "
+                        f"{', '.join(ten_round(t['ten_dang_nhap'], r_on) for t in bo)}, không lấy acc kế hàng chờ")
+                    dua_len_dau_hang(hang_cho[r_on], bo)
+                if not tiep_nhom_da_luu:
+                    giu_so_nhom = so_nhom > 0
             if tiep_nhom_da_luu:
                 giu_so_nhom = so_nhom > 0
             elif r_on != r_dau:
                 giu_so_nhom = False
-            r_dau = r_on
-            if not (dang_saved and tiep_nhom_da_luu):
-                self.in_log(f"Nhóm đang trong game còn lượt: "
-                            f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)}"
-                            f" (round {r_on + 1}) — đi tiếp, không đăng xuất / đăng nhập lại")
+            r_dau = r_on if tiep_nhom_da_luu else (r_luu if r_luu is not None else 0)
+            if tiep_nhom_da_luu:
+                self.in_log(f"Tiếp tục nhóm dở round {r_on + 1}: "
+                            f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)}")
         self._xv_ds_map = _map_tk_theo_ten(ds)
         self._xv_hang_cho = hang_cho
         self._xv_so_nhom = so_nhom
@@ -1190,8 +1330,14 @@ class LuongXoayVong(threading.Thread):
         thì vào game luôn trong lúc chờ, để cả nhóm mở game cùng lúc.
         """
         self._gan_game(thanh_vien, r)
-        thieu = [tv for tv in thanh_vien
-                 if not any(chuan_hoa(ten_round(tv.tk, r)) == chuan_hoa(x) for x in da_xong(tv.tk))]
+        thieu = []
+        for tv in thanh_vien:
+            ten_nv = ten_round(tv.tk, r)
+            if any(chuan_hoa(ten_nv) == chuan_hoa(x) for x in da_xong(tv.tk)):
+                continue
+            if da_san_sang_round_trong_game(tv.tk, ten_nv, tv.hwnd, self.in_log):
+                continue
+            thieu.append(tv)
         if not thieu:
             return
         ds = ", ".join(cac_ten_nhan_vat(tv.tk, SO_ROUND_TOI_DA)[r] for tv in thieu)
@@ -1628,11 +1774,13 @@ class LuongXoayVong(threading.Thread):
 
     def _tv_dang_choi(self, tv):
         if not self._cap_nhat_hwnd_tv(tv):
+            tv.xv_luc_thong_tin_fail = None
             return False
         try:
-            return bool(self._doc(tv))
+            co_tt = bool(self._doc(tv))
         except (LoiLua, OSError):
-            return False
+            co_tt = False
+        return tv_con_trong_game(tv, co_tt, time.time())
 
     def _cho_du_nhom_truoc_pb(self, mo_ta, truong, thanh_vien, khoa_doi):
         """Chờ đủ N người trong nhóm trước khi bật phó bản; acc diss thì đăng nhập lại."""
