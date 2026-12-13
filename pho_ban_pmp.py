@@ -510,6 +510,17 @@ def xoa_co_xoay_vong_luu_tat_ca():
     cau_hinh.cap_nhat_tat_ca_nhan_vat(sua)
 
 
+def xoa_lich_su_pho_ban_hom_nay():
+    """Xóa bộ đếm phó bản hôm nay (PMP, Sơ, Sát Tinh, hết lượt) của mọi nhân vật — «Làm mới danh sách» / lịch 0h."""
+
+    def xoa(cai_dat):
+        pmp = cai_dat.get("pho_ban_pmp")
+        if pmp:
+            pmp["hom_nay"] = {}
+
+    cau_hinh.cap_nhat_tat_ca_nhan_vat(lambda cai_dat: xoa(cai_dat) or True)
+
+
 def pmp_dang_duoc_phep_chay(cai_dat_nhan_vat):
     """Chỉ chạy PMP khi đang có phiên xoay vòng (Bắt đầu) và nhân vật được luồng XV bật phó bản."""
     if not phien_xoay_vong_dang_chay():

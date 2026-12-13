@@ -48,7 +48,8 @@ from nhan_vat_moi import (LuongTaoNhanVat, NhanDoTanThu, cac_ten_nhan_vat, da_sa
                           san_sang_di_pho_ban, ten_sai_rule, ten_thuc)
 from pho_ban_pmp import (GIAY_MOT_VONG, MA_DANG_THEO_DOI, MA_THEO_DOI, MAP_DAI_LY, MAP_LAC_DUONG, PhoBanPMP, cai_dat_pmp,
                          chuan_bi_ve_thanh, dang_chay_vong, dat_chan_vong_moi, dat_phien_xoay_vong, dong_y_theo_doi_popup,
-                         hom_nay, la_dai_ly, la_dia_phu, la_lac_duong, la_map_trong_pho_ban, roi_dia_phu)
+                         hom_nay, la_dai_ly, la_dia_phu, la_lac_duong, la_map_trong_pho_ban, roi_dia_phu,
+                         xoa_lich_su_pho_ban_hom_nay)
 from su_kien_ac_tac import (MO_TA as MO_TA_AC_TAC, NPC_DI_CHUYEN, XY_DI_CHUYEN_DAI_LY, ac_tac_dang_bat,
                             cai_dat_ac_tac, khung_hien_tai, mo_ta_khung, nguoi_nhan_khung)
 
@@ -1007,6 +1008,7 @@ class LuongXoayVong(threading.Thread):
         self.bao_trang_thai(f"Qua 0h, chờ {GIAY_CHO_SAU_NUA_DEM} giây cho server reset lượt")
         self._cho(lambda: False, GIAY_CHO_SAU_NUA_DEM)
         self.ds_tai_khoan = cac_tai_khoan_dang_tich()
+        xoa_lich_su_pho_ban_hom_nay()
         xoa_xv_tien_trinh()
         self.tu_nhom_1 = True
         self.in_log(f"Qua 0h: làm mới danh sách ({len(self.ds_tai_khoan)} tài khoản phó bản), chạy lại từ nhóm 1")
@@ -1153,9 +1155,23 @@ class LuongXoayVong(threading.Thread):
         else:
             # Nhóm = N acc liền nhau trong tab theo hàng chờ, không kéo acc đang online (cosato10…) lên đầu.
             r_on, tk_on = None, []
+        phuc_hoi_tu_online = False
+        if not tk_on and not reset_nhom and tt and so_nhom > 0:
+            nhom_on = nhom_dang_online()
+            ten_on = [tv.ten for tv in nhom_on if tv.ten]
+            if ten_on:
+                r_phuc, tk_phuc = chon_round_online(hop_le, ten_on, so_round)
+                if tk_phuc:
+                    r_on, tk_on = r_phuc, tk_phuc[:n_mot_nhom]
+                    phuc_hoi_tu_online = True
+                    self.in_log(
+                        f"Phục hồi từ nhân vật đang trong game (round {r_on + 1}): "
+                        f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)} "
+                        f"— tiếp tục nhóm {so_nhom}, không nhảy nhóm kế")
         if tk_on:
             tk_on = tk_on[:n_mot_nhom]
-            tiep_nhom_da_luu = bool(dang_saved and dang_saved.get("thanh_vien") and r_on == r_luu)
+            tiep_nhom_da_luu = (bool(dang_saved and dang_saved.get("thanh_vien") and r_on == r_luu)
+                                or phuc_hoi_tu_online)
             bo = bo_tk_nhom_lien_ke_tab(hop_le, tk_on, r_on, n_mot_nhom)
             if bo:
                 tk_on = tk_on + bo[:n_mot_nhom - len(tk_on)]
@@ -1175,9 +1191,12 @@ class LuongXoayVong(threading.Thread):
             elif r_on != r_dau:
                 giu_so_nhom = False
             r_dau = r_on if tiep_nhom_da_luu else (r_luu if r_luu is not None else 0)
-            if tiep_nhom_da_luu:
+            if tiep_nhom_da_luu and dang_saved and not phuc_hoi_tu_online:
                 self.in_log(f"Tiếp tục nhóm dở round {r_on + 1}: "
                             f"{', '.join(ten_round(tk['ten_dang_nhap'], r_on) for tk in tk_on)}")
+        elif tt and so_nhom > 0:
+            giu_so_nhom = True
+            self.in_log(f"Tiếp tục nhóm {so_nhom} (không còn dang_round lưu), không nhảy sang nhóm {so_nhom + 1}")
         self._xv_ds_map = _map_tk_theo_ten(ds)
         self._xv_hang_cho = hang_cho
         self._xv_so_nhom = so_nhom

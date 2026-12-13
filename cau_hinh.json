@@ -148,11 +148,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -239,11 +235,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -330,11 +322,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -421,11 +409,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -512,11 +496,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -603,11 +583,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -694,11 +670,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -785,11 +757,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -876,11 +844,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -967,11 +931,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1058,11 +1018,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1149,11 +1105,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1240,11 +1192,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1331,11 +1279,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1422,11 +1366,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1513,11 +1453,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1604,11 +1540,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1695,11 +1627,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1786,11 +1714,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1877,11 +1801,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1968,11 +1888,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2059,11 +1975,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2150,11 +2062,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2241,11 +2149,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2332,11 +2236,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2423,11 +2323,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2514,11 +2410,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2605,11 +2497,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2696,11 +2584,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2787,11 +2671,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2878,11 +2758,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2969,11 +2845,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3060,11 +2932,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3151,11 +3019,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3242,11 +3106,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3333,11 +3193,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3424,11 +3280,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {

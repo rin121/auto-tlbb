@@ -79,7 +79,7 @@
             "map_uu_tien": [
                 "Vô Lượng Sơn",
                 "Kiếm Các",
-                "Tây Hồ",
+                "Kính Hồ",
                 "Đôn Hoàng",
                 "Thái Hồ",
                 "Tung Sơn"
@@ -87,7 +87,7 @@
             "thu_tu_map": [
                 "Vô Lượng Sơn",
                 "Kiếm Các",
-                "Tây Hồ",
+                "Kính Hồ",
                 "Đôn Hoàng",
                 "Thái Hồ",
                 "Tung Sơn"
@@ -148,11 +148,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -171,7 +167,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -179,7 +175,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -239,11 +235,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -262,7 +254,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -270,7 +262,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -330,11 +322,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -353,7 +341,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -361,7 +349,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -421,11 +409,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -444,7 +428,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -452,7 +436,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -512,11 +496,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -535,7 +515,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -543,7 +523,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -603,11 +583,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -626,7 +602,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -634,7 +610,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -694,11 +670,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -717,7 +689,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -725,7 +697,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -785,11 +757,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -808,7 +776,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -816,7 +784,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -876,11 +844,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -899,7 +863,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -907,7 +871,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -967,11 +931,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -990,7 +950,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -998,7 +958,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1058,11 +1018,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1081,7 +1037,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1089,7 +1045,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1149,11 +1105,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1172,7 +1124,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1180,7 +1132,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1240,11 +1192,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1263,7 +1211,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1271,7 +1219,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1331,11 +1279,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1354,7 +1298,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1362,7 +1306,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1422,11 +1366,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1445,7 +1385,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1453,7 +1393,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1513,11 +1453,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1536,7 +1472,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1544,7 +1480,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1604,11 +1540,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1627,7 +1559,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1635,7 +1567,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1695,11 +1627,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1718,7 +1646,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1726,7 +1654,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1786,11 +1714,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1809,7 +1733,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1817,7 +1741,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1877,11 +1801,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1900,7 +1820,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1908,7 +1828,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1968,11 +1888,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -1991,7 +1907,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -1999,7 +1915,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2059,11 +1975,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2082,7 +1994,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2090,7 +2002,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2150,11 +2062,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2173,7 +2081,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2181,7 +2089,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2241,11 +2149,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2264,7 +2168,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2272,7 +2176,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2332,11 +2236,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2355,7 +2255,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2363,7 +2263,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2423,11 +2323,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2446,7 +2342,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2454,7 +2350,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2514,11 +2410,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2537,7 +2429,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2545,7 +2437,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2605,11 +2497,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2628,7 +2516,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2636,7 +2524,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2696,11 +2584,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2719,7 +2603,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2727,7 +2611,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2787,11 +2671,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2810,7 +2690,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2818,7 +2698,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2878,11 +2758,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2901,7 +2777,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2909,7 +2785,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -2969,11 +2845,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -2992,7 +2864,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3000,7 +2872,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3060,11 +2932,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3083,7 +2951,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3091,7 +2959,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3151,11 +3019,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3174,7 +3038,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3182,7 +3046,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3242,11 +3106,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3265,7 +3125,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3273,7 +3133,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3333,11 +3193,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3356,7 +3212,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3364,7 +3220,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3424,11 +3280,7 @@
                 "bat": false,
                 "so_vong": 0,
                 "o_ve_thanh": 10,
-                "hom_nay": {
-                    "ngay": "",
-                    "so_vong": 0,
-                    "het_luot": false
-                },
+                "hom_nay": {},
                 "chi_sat_tinh": false
             },
             "ac_tac": {
@@ -3447,7 +3299,7 @@
                 "map_uu_tien": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"
@@ -3455,7 +3307,7 @@
                 "thu_tu_map": [
                     "Vô Lượng Sơn",
                     "Kiếm Các",
-                    "Tây Hồ",
+                    "Kính Hồ",
                     "Đôn Hoàng",
                     "Thái Hồ",
                     "Tung Sơn"

@@ -118,6 +118,17 @@ class TestDocTaiKhoanKhongGhiLai(unittest.TestCase):
         self.assertNotIn("tai_khoan", gia_tri)
         self.assertEqual(gia_tri["tai_khoan_pho_ban"], [{"ten_dang_nhap": "a"}])
 
+    def test_chuan_hoa_thu_muc_game_va_bat(self):
+        import os
+        import tempfile
+        goc = tempfile.mkdtemp()
+        os.makedirs(os.path.join(goc, "Bin"), exist_ok=True)
+        open(os.path.join(goc, "Bin", "Game.exe"), "wb").close()
+        open(os.path.join(goc, cau_hinh.TEN_BAT_MO_GAME), "w", encoding="utf-8").write("@echo off\n")
+        self.assertEqual(cau_hinh.chuan_hoa_thu_muc_game(os.path.join(goc, "Bin")), goc)
+        self.assertTrue(cau_hinh.la_thu_muc_game(goc))
+        self.assertEqual(cau_hinh.duong_dan_bat_mo_game(goc), os.path.join(goc, cau_hinh.TEN_BAT_MO_GAME))
+
     def test_dang_cu_chuyen_mot_lan_giu_tai_khoan(self):
         self.ghi_file({"thu_muc_game": "x", "tai_khoan": [{"ten_dang_nhap": "a"}, {"ten_dang_nhap": "b"}]})
         gia_tri = cau_hinh.doc_tai_khoan()

@@ -746,6 +746,14 @@ class TestXoayVongCo(unittest.TestCase):
         self.assertFalse(cac_nv[0]["pho_ban_pmp"]["xoay_vong"])
         self.assertTrue(cac_nv[0]["pho_ban_pmp"]["bat"])
 
+    def test_xoa_lich_su_pho_ban_hom_nay(self):
+        hom = {"ngay": date.today().isoformat(), "so_vong": 3, "het_luot": True}
+        cac_nv = [{"pho_ban_pmp": _pmp(hom_nay=hom)}, {"pho_ban_pmp": _pmp()}, {}]
+        with patch.object(cau_hinh, "cap_nhat_tat_ca_nhan_vat",
+                          side_effect=lambda sua: [sua(nv) for nv in cac_nv]):
+            pb.xoa_lich_su_pho_ban_hom_nay()
+        self.assertEqual(cac_nv[0]["pho_ban_pmp"]["hom_nay"], {})
+
 
 class TestMoTaHomNayThem(unittest.TestCase):
     def test_tat_sat_tinh_khong_hien(self):

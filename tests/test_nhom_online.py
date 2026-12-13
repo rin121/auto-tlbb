@@ -345,6 +345,35 @@ class TestTuNhom1KhongGiuNhomOnline(unittest.TestCase):
         self.assertTrue(luong.tu_nhom_1)
 
 
+class TestTiepTucKhongNhayNhomKhiMatDangRound(unittest.TestCase):
+    """Mất dang_round (tắt app giữa chừng): tiếp tục đúng nhóm, không +1 sang nhóm kế."""
+
+    DS = [{"ten_dang_nhap": f"cosato{i}"} for i in (1, 2, 3, 4, 5, 6)]
+
+    def test_phu_hoi_online_giu_nhom_1(self):
+        ds = self.DS
+        hang_cho = xv._hang_cho_mac_dinh(ds, 3)
+        tt = {"so_nhom": 1, "hang_cho": hang_cho, "r_dang": None, "dang_round": None, "thu_lai": {}}
+        tvs = []
+        for tk in ds[:3]:
+            tv = xv.ThanhVien(tk)
+            tv.ten = xv.ten_round(tk["ten_dang_nhap"], 0)
+            tvs.append(tv)
+        with patch.object(xv, "cac_tai_khoan_dang_tich", return_value=list(ds)):
+            luong = xv.LuongXoayVong(queue.Queue(), 3, False, False, True, True)
+        with patch.object(xv.cau_hinh, "dat_chung", lambda d: None), \
+                patch.object(xv, "so_nguoi_mot_nhom", return_value=3), \
+                patch.object(xv, "da_xong_hom_nay", return_value=False), \
+                patch.object(xv, "doc_xv_tien_trinh", return_value=tt), \
+                patch.object(xv, "nhom_dang_online", return_value=tvs), \
+                patch.object(xv, "chon_round_online", return_value=(0, ds[:3])), \
+                patch.object(luong, "_neu_qua_ngay", return_value=True):
+            luong._mot_luot(xv.date.today())
+        self.assertEqual(luong._xv_so_nhom, 1)
+        self.assertEqual([t["ten_dang_nhap"] for t in luong._xv_hang_cho[0]][:3],
+                         ["cosato1", "cosato2", "cosato3"])
+
+
 class TestDamBaoNhomPb(unittest.TestCase):
     """Đang chuyển map (GAuto vào Tặc Khấu doanh địa): đọc PT một lần, không báo «nhóm chưa đúng» khi đủ người."""
 

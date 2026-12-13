@@ -620,24 +620,52 @@ def _luu_tai_khoan(du_lieu):
     _ghi_json_an_toan(DUONG_DAN_TAI_KHOAN, _chu_tai_khoan(du_lieu))
 
 
+TEN_BAT_MO_GAME = "mo_game_nhanh.bat"
+
+
+def chuan_hoa_thu_muc_game(thu_muc):
+    """Thư mục game = nơi có Bin\\Game.exe và mo_game_nhanh.bat; nếu chọn nhầm Bin thì lấy thư mục cha."""
+    if not thu_muc:
+        return ""
+    thu_muc = os.path.normpath(thu_muc)
+    if os.path.basename(thu_muc).lower() == "bin" and os.path.isfile(os.path.join(thu_muc, "Game.exe")):
+        return os.path.dirname(thu_muc)
+    return thu_muc
+
+
+def duong_dan_bat_mo_game(thu_muc):
+    thu_muc = chuan_hoa_thu_muc_game(thu_muc)
+    if not thu_muc:
+        return None
+    bat = os.path.join(thu_muc, TEN_BAT_MO_GAME)
+    return bat if os.path.isfile(bat) else None
+
+
 def la_thu_muc_game(thu_muc):
+    thu_muc = chuan_hoa_thu_muc_game(thu_muc)
     return bool(thu_muc) and os.path.isfile(os.path.join(thu_muc, "Bin", "Game.exe"))
 
 
 def tim_thu_muc_game():
     """Thư mục có Bin\\Game.exe: thư mục chứa auto hoặc một thư mục cha của nó, không có thì lấy từ Game.exe đang chạy."""
     thu_muc = THU_MUC_APP
+    du_phong = None
     while True:
         if la_thu_muc_game(thu_muc):
-            return thu_muc
+            if duong_dan_bat_mo_game(thu_muc):
+                return thu_muc
+            if du_phong is None:
+                du_phong = thu_muc
         cha = os.path.dirname(thu_muc)
         if cha == thu_muc:
             break
         thu_muc = cha
+    if du_phong:
+        return du_phong
     for tien_trinh in psutil.process_iter(["name", "exe"]):
         duong_dan = tien_trinh.info["exe"]
         if (tien_trinh.info["name"] or "").lower() == "game.exe" and duong_dan:
-            thu_muc = os.path.dirname(os.path.dirname(duong_dan))
+            thu_muc = chuan_hoa_thu_muc_game(os.path.dirname(duong_dan))
             if la_thu_muc_game(thu_muc):
                 return thu_muc
     return None

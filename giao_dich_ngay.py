@@ -150,6 +150,24 @@ def trong_khung_lam_moi_0h_xv(bay_gio, phut_khung=PHUT_KHUNG_GIAO):
     return bay_gio.hour == 0 and bay_gio.minute < phut_khung
 
 
+def nen_cho_moc_giao_0h_truoc_xoay(chung, bay_gio, buoc_lich):
+    """
+    True nếu mốc Giao dịch ngay 0h hôm nay chưa xong và vẫn trong khung chờ nhóm vào phó bản.
+    Khi đó chưa tự bật xoay vòng sau «làm mới danh sách» — chờ Giao dịch ngay / Giao acc chính.
+    """
+    if buoc_lich:
+        return True
+    hom = bay_gio.date().isoformat()
+    moc = (0, 0)
+    if moc not in cac_gio_giao_hang_ngay(chung):
+        return False
+    if chung.get(khoa_moc_giao(moc)) == hom:
+        return False
+    if not trong_khung_giao(bay_gio, moc):
+        return False
+    return not het_gio_cho_pho_ban(bay_gio, moc)
+
+
 def den_gio_giao_hang_ngay(bay_gio, ngay_da_chay, gio=GIO_GIAO_HANG_NGAY):
     """True khi đang trong khung giờ và hôm nay chưa chạy mốc này."""
     if ngay_da_chay == bay_gio.date().isoformat():

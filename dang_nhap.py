@@ -31,12 +31,14 @@ import unicodedata
 
 import psutil
 
+import cau_hinh
 import giai_captcha
 from auto_chuyen_sinh import chuan_hoa
 from bang_ma_viscii import giai_ma, ma_hoa
 from cua_so_game import tim_cua_so_game, tim_hwnd_chinh_game_pid
 from game_api import Game
 from lua_game import LoiLua
+import cau_135
 import proxy_mang
 from gioi_han_client import dong_hop_runtime_error, thu_dong_hop_client_qua_nhieu
 
@@ -396,12 +398,13 @@ def thoat_ve_chon_may_chu(pid, in_log=None, nen_dung=None):
 
 def mo_game(thu_muc_game, ten_dang_nhap=None):
     """Mở Game.exe -fl, trả về pid của Game.exe."""
+    thu_muc_game = cau_hinh.chuan_hoa_thu_muc_game(thu_muc_game)
     duong_dan = os.path.join(thu_muc_game, "Bin", "Game.exe")
     if not os.path.isfile(duong_dan):
         raise LoiDangNhap(f"Không thấy {duong_dan}. Sửa ô Thư mục game ở tab Tài khoản rồi bấm Lưu cài đặt")
+    cau_135.dam_bao_cau_135(thu_muc_game, giay_cho=12)
     try:
         import cai_dat_game
-        import cau_hinh
         chung = cau_hinh.chung()
         if chung.get("giam_do_hoa") or chung.get("tat_het_hieu_ung") or chung.get("scale_800x600"):
             cai_dat_game.chuan_bi_thu_muc_game(thu_muc_game, chung)

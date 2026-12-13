@@ -364,6 +364,10 @@ class TestLich16h(unittest.TestCase):
         self.assertFalse(gdn.trong_khung_lam_moi_0h_xv(datetime(2026, 11, 19, 0, 50)))
         self.assertFalse(gdn.trong_khung_lam_moi_0h_xv(datetime(2026, 11, 18, 23, 59)))
         self.assertEqual(gdn.chon_moc_giao(bay, {}, cac_moc=cac), (moc_dem, []))
+        self.assertTrue(gdn.nen_cho_moc_giao_0h_truoc_xoay({}, datetime(2026, 11, 19, 0, 5), None))
+        self.assertFalse(gdn.nen_cho_moc_giao_0h_truoc_xoay({}, datetime(2026, 11, 19, 0, 25), None))
+        self.assertFalse(gdn.nen_cho_moc_giao_0h_truoc_xoay({"ngay_giao_00h": "2026-11-19"},
+                                                             datetime(2026, 11, 19, 0, 5), None))
         self.assertEqual(gdn.chon_moc_giao(bay, {(16, 0): "2026-11-18"}, cac_moc=cac), (moc_dem, []))
         self.assertEqual(gdn.chon_moc_giao(bay, {}, (16, 0), "cho_xv", cac), ((16, 0), []))
         self.assertEqual(gdn.chon_moc_giao(bay, {}, (16, 0), None, cac), (moc_dem, []))

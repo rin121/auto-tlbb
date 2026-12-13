@@ -58,6 +58,7 @@ import pywintypes
 import win32gui
 
 import cau_hinh
+import cau_135
 import auto_click
 import cai_dat_game
 import han_dung
@@ -95,7 +96,8 @@ from pho_ban_pmp import (MA_BO_THEO_DOI, MA_DANG_THEO_DOI, MAP_DAI_LY, MAP_LAC_D
                          cac_doan_hom_nay, chuan_bi_ve_thanh,
                          can_ve_khi_het_luot, cai_dat_pmp, con_sat_tinh, nen_ve_thanh_theo_doi,
                          dat_phien_xoay_vong, so_luot_hom_nay,
-                         hom_nay, la_dai_ly, la_sat_tinh, npc_do_sat_tinh, pmp_dang_duoc_phep_chay, xoa_co_xoay_vong_luu_tat_ca,
+                         hom_nay, la_dai_ly, la_sat_tinh, npc_do_sat_tinh, pmp_dang_duoc_phep_chay,
+                         xoa_co_xoay_vong_luu_tat_ca, xoa_lich_su_pho_ban_hom_nay,
                          la_lac_duong, la_map_pho_ban, la_map_trong_pho_ban, GIAY_RETRY_VE_THANH_THEO_DOI,
                          MAP_SAT_TINH, BAN_KINH_SAT_TINH)
 from chien_dau import khoang_cach
@@ -111,7 +113,7 @@ from giao_dich import anh_tui_goc
 from giao_dich_ngay import (KHOA_MOC_GIAO_1, KHOA_MOC_GIAO_2, LuongGiaoDichNgay, cac_gio_giao_hang_ngay,
                             chon_moc_giao, chuoi_gio, chuoi_gio_nhap_dang_go, het_khung_giao,
                             het_gio_cho_pho_ban, hop_le_hh_mm, khoa_moc_giao, mo_ta_khung_giao, nhan_moc_giao,
-                            parse_gio_chu, trong_khung_lam_moi_0h_xv)
+                            nen_cho_moc_giao_0h_truoc_xoay, parse_gio_chu, trong_khung_lam_moi_0h_xv)
 from moi_nhom import SO_NGUOI_TOI_DA, doc_nhom, doc_xung_quanh, xu_ly_nhom
 from nhat_do import NhatDo
 from nang_cap_nhan_vat import LuongNangCapOnline
@@ -2014,10 +2016,26 @@ class UngDung:
                     pass
                 return
 
+    def _khoi_dong_cau_135_neu_can(self):
+        thu_muc = (cau_hinh.doc_tai_khoan().get("thu_muc_game") or "").strip()
+        if not thu_muc:
+            return
+
+        def chay():
+            try:
+                cau_135.dam_bao_cau_135(thu_muc, in_log=self.in_log, giay_cho=15)
+            except LoiDangNhap as loi:
+                self.in_log(str(loi))
+            except OSError as loi:
+                self.in_log(f"Không bật được cầu login 135: {loi}")
+
+        threading.Thread(target=chay, daemon=True, name="cau-135-khoi-dong").start()
+
     def _hoan_tat_khoi_dong(self):
         xoa_co_xoay_vong_luu_tat_ca()
         self.in_log("Mở auto. Bấm vào ô ☐ ở cột Auto để bật auto cho từng nhân vật "
                     "(bấm tiêu đề Auto để bật tất cả).")
+        self._khoi_dong_cau_135_neu_can()
         thong_bao_phuc_hoi = cau_hinh.cac_thong_bao_phuc_hoi()
         for dong in thong_bao_phuc_hoi:
             self.in_log(dong)
@@ -4540,43 +4558,59 @@ class UngDung:
         """Tùy chọn chung (ô ở khung gộp): sau giao / gộp có tự bật lại xoay vòng không."""
         return bool(cai_dat_gop_acc_chinh().get("xoay_vong_sau_gop"))
 
-    def xoay_vong_sau_giao_acc_chinh(self):
-        """Giao acc chính xong: chờ luồng giao thoát hẳn (trả client, bật lại phó bản) rồi tự bấm Bắt đầu xoay vòng."""
-        if not self._xoay_vong_sau_giao_dich_bat():
-            return
-        if self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive():
-            self.root.after(500, self.xoay_vong_sau_giao_acc_chinh)
-            return
-        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
-            return
-        if not cac_tai_khoan_dang_tich():
-            self.in_log("[Giao acc chính] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
-            return
-        tu_nhom_1 = getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
-        if tu_nhom_1:
-            self.in_log("[Giao acc chính] Xong — reset nhóm, xoay vòng từ nhóm 1")
-        else:
-            self.in_log("[Giao acc chính] Xong — tự bắt đầu lại xoay vòng phó bản")
-        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1)
+    def _xv_tu_nhom_1_sau_giao_gop_0h(self):
+        return getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
 
-    def xoay_vong_sau_gop_acc_chinh(self):
-        """Gộp đồ xong: nếu bật tùy chọn, chờ luồng gộp thoát rồi tự bấm Bắt đầu xoay vòng."""
-        if not self._xoay_vong_sau_giao_dich_bat():
+    def _bat_lai_xoay_vong_sau_giao_gop(self, nhan_log, tu_dong_bat_xv, tu_nhom_1):
+        """
+        Sau giao / gộp acc chính: chờ luồng giao-gộp tắt, rồi bật lại xoay vòng.
+        tu_nhom_1: dừng XV đang chạy (nếu có), xóa tiến trình + bộ đếm, đi từ nhóm 1.
+        """
+        if self.luong_giao_acc_chinh and self.luong_giao_acc_chinh.is_alive():
+            self.root.after(500, lambda: self._bat_lai_xoay_vong_sau_giao_gop(
+                nhan_log, tu_dong_bat_xv, tu_nhom_1))
             return
         if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
-            self.root.after(500, self.xoay_vong_sau_gop_acc_chinh)
+            self.root.after(500, lambda: self._bat_lai_xoay_vong_sau_giao_gop(
+                nhan_log, tu_dong_bat_xv, tu_nhom_1))
             return
         if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            if not tu_nhom_1:
+                return
+            self.luong_xoay_vong.dung.set()
+            self.luong_xoay_vong.tat_pho_ban_ngay()
+            self.nhan_xoay_vong.configure(text="Đang dừng để xoay vòng từ nhóm 1...")
+            self.root.after(500, lambda: self._bat_lai_xoay_vong_sau_giao_gop(
+                nhan_log, tu_dong_bat_xv, tu_nhom_1))
+            return
+        if not tu_dong_bat_xv and not tu_nhom_1:
             return
         if not cac_tai_khoan_dang_tich():
-            self.in_log("[Gộp đồ] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
+            self.in_log(f"[{nhan_log}] Xong — chưa tích XV tài khoản nào nên không tự xoay vòng phó bản")
             return
-        tu_nhom_1 = getattr(self, "_lam_moi_0h_hom", "") == datetime.now().date().isoformat()
         if tu_nhom_1:
-            self.in_log("[Gộp đồ] Xong — reset nhóm, xoay vòng từ nhóm 1")
+            xoa_lich_su_pho_ban_hom_nay()
+            xoa_xv_tien_trinh()
+            self.in_log(f"[{nhan_log}] Xong — reset nhóm, xoay vòng từ nhóm 1")
         else:
-            self.in_log("[Gộp đồ] Xong — tự bắt đầu lại xoay vòng phó bản")
-        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1)
+            self.in_log(f"[{nhan_log}] Xong — tự bắt đầu lại xoay vòng phó bản")
+        self.bat_tat_xoay_vong(tu_nhom_1=tu_nhom_1, nguoi_dung=False)
+
+    def xoay_vong_sau_giao_acc_chinh(self):
+        """Giao acc chính xong: chờ luồng giao thoát hẳn (trả client, bật lại phó bản) rồi tự bấm Bắt đầu xoay vòng."""
+        tu_nhom_1 = self._xv_tu_nhom_1_sau_giao_gop_0h()
+        if not self._xoay_vong_sau_giao_dich_bat() and not tu_nhom_1:
+            return
+        self._bat_lai_xoay_vong_sau_giao_gop(
+            "Giao acc chính", self._xoay_vong_sau_giao_dich_bat(), tu_nhom_1)
+
+    def xoay_vong_sau_gop_acc_chinh(self):
+        """Gộp đồ xong: nếu bật tùy chọn hoặc lịch 0h, chờ luồng gộp thoát rồi tự bật xoay vòng."""
+        tu_nhom_1 = self._xv_tu_nhom_1_sau_giao_gop_0h()
+        if not self._xoay_vong_sau_giao_dich_bat() and not tu_nhom_1:
+            return
+        self._bat_lai_xoay_vong_sau_giao_gop(
+            "Gộp đồ", self._xoay_vong_sau_giao_dich_bat(), tu_nhom_1)
 
     def luu_cai_dat_xoay_vong(self):
         """Ghi tab Xoay vòng vào cau_hinh.json (gọi khi đổi ô / checkbox và khi thoát AutoHoc)."""
@@ -4627,21 +4661,19 @@ class UngDung:
         self._thuc_hien_lam_moi_danh_sach_xoay_vong(tu_dong=False, bat_dau_sau=True)
 
     def _thuc_hien_lam_moi_danh_sach_xoay_vong(self, tu_dong=False, bat_dau_sau=True):
-        """Nội dung «Làm mới danh sách». Lịch 0h: bat_dau_sau=False — chờ xong giao rồi mới XV nếu có tích."""
+        """Nội dung «Làm mới danh sách». Lịch 0h: không dừng XV đang chạy — luồng tự xử lý qua 0h."""
         dang_chay = bool(self.luong_xoay_vong and self.luong_xoay_vong.is_alive())
+        ds = cau_hinh.cac_nhan_vat()
+
+        def xoa_du_lieu():
+            xoa_lich_su_pho_ban_hom_nay()
+            xoa_xv_tien_trinh()
 
         def xoa_va_chay():
             if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
                 self.root.after(500, xoa_va_chay)
                 return
-
-            def xoa(cai_dat):
-                pmp = cai_dat.get("pho_ban_pmp")
-                if pmp:
-                    pmp["hom_nay"] = {}
-            ds = cau_hinh.cac_nhan_vat()
-            cau_hinh.cap_nhat_tat_ca_nhan_vat(lambda cai_dat: xoa(cai_dat) or True)
-            xoa_xv_tien_trinh()
+            xoa_du_lieu()
             if tu_dong:
                 self.in_log(f"[Xoay vòng] Làm mới danh sách (lịch 0h): đã xóa lịch sử phó bản hôm nay của {len(ds)} "
                             "nhân vật")
@@ -4650,8 +4682,14 @@ class UngDung:
                             "bắt đầu lại từ nhóm 1")
             if bat_dau_sau:
                 self.bat_tat_xoay_vong(tu_nhom_1=True)
-            elif tu_dong:
-                self.in_log("[Xoay vòng] Chưa bật xoay vòng — chờ Giao dịch cho acc chính / tùy chọn sau giao")
+            else:
+                self._thu_bat_xoay_sau_lam_moi_0h(tu_dong)
+
+        if tu_dong and dang_chay:
+            xoa_du_lieu()
+            self.in_log(f"[Xoay vòng] Làm mới danh sách (lịch 0h): đã xóa lịch sử phó bản hôm nay của {len(ds)} "
+                        "nhân vật — xoay vòng đang chạy, không dừng (luồng tự qua 0h và đi từ nhóm 1)")
+            return
 
         if dang_chay:
             self.luong_xoay_vong.dung.set()
@@ -4662,6 +4700,26 @@ class UngDung:
             else:
                 self.nhan_xoay_vong.configure(text="Đang dừng (lịch 0h)...")
         xoa_va_chay()
+
+    def _thu_bat_xoay_sau_lam_moi_0h(self, tu_dong):
+        """Sau «làm mới danh sách» lịch 0h: bật xoay vòng nếu không còn chờ giao / gộp lịch."""
+        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            return
+        if getattr(self, "_chan_xv_khi_gop_lich", False) and self._luong_song(self.luong_gop_acc_chinh):
+            if tu_dong:
+                self.in_log("[Xoay vòng] Làm mới xong — chờ gộp lịch 0h xong rồi tự bật xoay vòng từ nhóm 1")
+            return
+        if nen_cho_moc_giao_0h_truoc_xoay(cau_hinh.chung(), datetime.now(), getattr(self, "_buoc_16h", None)):
+            if tu_dong:
+                self.in_log("[Xoay vòng] Chưa bật xoay vòng — chờ lịch Giao dịch ngay 0h (hoặc hết khung chờ phó bản)")
+            return
+        if self._chan_tu_xoay():
+            return
+        if not self.luu_cai_dat_xoay_vong():
+            self.in_log("[Xoay vòng] Làm mới xong nhưng số người mỗi nhóm / số round không hợp lệ, không tự bật")
+            return
+        self.in_log("[Xoay vòng] Làm mới xong — tự bắt đầu xoay vòng từ nhóm 1")
+        self.bat_tat_xoay_vong(tu_nhom_1=True, nguoi_dung=False)
 
     def nhom_tiep_theo_xoay_vong(self):
         """Round đang kẹt: đội viên giao đồ cho trưởng nhóm rồi xoay sang round / nhóm kế tiếp."""
@@ -4775,7 +4833,10 @@ class UngDung:
             return
         if self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive():
             if getattr(self, "_chan_xv_khi_gop_lich", False):
-                self.in_log("[Xoay vòng] Đang gộp theo lịch (0h) — chờ gộp xong; không chạy song song")
+                chu = "[Xoay vòng] Đang gộp theo lịch (0h) — chờ gộp xong rồi mới xoay vòng"
+                self.in_log(chu)
+                if nguoi_dung:
+                    messagebox.showinfo("Xoay vòng", chu)
                 return
             try:
                 so_nguoi = int(self.bien_xv_so_nguoi.get().strip())
@@ -6495,22 +6556,30 @@ class UngDung:
         self.luu_ac_tac()
 
     def chon_thu_muc_game(self):
-        """Chọn file Game.exe của máy đang dùng; thư mục game là thư mục chứa Bin."""
-        hien_tai = self.bien_dang_nhap["thu_muc_game"].get().strip()
-        thu_muc_bin = os.path.join(hien_tai, "Bin")
-        duong_dan = filedialog.askopenfilename(
-            parent=self.root, title="Chọn file Game.exe (trong thư mục Bin của game)",
-            initialdir=thu_muc_bin if os.path.isdir(thu_muc_bin) else hien_tai or None,
-            filetypes=[("Game.exe", "Game.exe"), ("File chạy", "*.exe")])
-        if not duong_dan:
+        """Chọn thư mục game (có Bin\\Game.exe và mo_game_nhanh.bat)."""
+        hien_tai = cau_hinh.chuan_hoa_thu_muc_game(self.bien_dang_nhap["thu_muc_game"].get().strip())
+        duong = filedialog.askdirectory(
+            parent=self.root,
+            title=f"Chọn thư mục game (phải có {cau_hinh.TEN_BAT_MO_GAME} và Bin\\Game.exe)",
+            initialdir=hien_tai if os.path.isdir(hien_tai) else None,
+            mustexist=True)
+        if not duong:
             return
-        thu_muc = os.path.dirname(os.path.normpath(duong_dan))
-        if os.path.basename(thu_muc).lower() == "bin":
-            thu_muc = os.path.dirname(thu_muc)
+        thu_muc = cau_hinh.chuan_hoa_thu_muc_game(duong)
         if not cau_hinh.la_thu_muc_game(thu_muc):
-            messagebox.showerror("Chưa đúng file", "Hãy chọn file Game.exe nằm trong thư mục Bin của game")
+            messagebox.showerror(
+                "Chưa đúng thư mục",
+                "Thư mục phải chứa Bin\\Game.exe (chọn thư mục gốc client, không phải thư mục AutoHoc).")
+            return
+        bat = cau_hinh.duong_dan_bat_mo_game(thu_muc)
+        if not bat:
+            messagebox.showerror(
+                "Thiếu file mở game",
+                f"Không thấy {cau_hinh.TEN_BAT_MO_GAME} trong thư mục.\n"
+                f"Copy file đó vào thư mục game (cùng cấp với thư mục Bin).")
             return
         self.bien_dang_nhap["thu_muc_game"].set(thu_muc)
+        self.in_log(f"Thư mục game: {thu_muc} (dùng {cau_hinh.TEN_BAT_MO_GAME})")
         self.luu_cai_dat_dang_nhap()
 
     def luu_cai_dat_dang_nhap(self):
@@ -6527,8 +6596,12 @@ class UngDung:
                     raise ValueError(f"Chưa nhập {nhan}")
                 else:
                     gia_tri[khoa] = chu
-            if not os.path.isfile(os.path.join(gia_tri["thu_muc_game"], "Bin", "Game.exe")):
+            thu_muc_g = cau_hinh.chuan_hoa_thu_muc_game(gia_tri["thu_muc_game"])
+            gia_tri["thu_muc_game"] = thu_muc_g
+            if not cau_hinh.la_thu_muc_game(thu_muc_g):
                 raise ValueError("Thư mục game phải chứa Bin\\Game.exe")
+            if not cau_hinh.duong_dan_bat_mo_game(thu_muc_g):
+                raise ValueError(f"Thư mục game phải có {cau_hinh.TEN_BAT_MO_GAME} (mở game nhanh)")
         except ValueError as loi:
             messagebox.showerror("Cài đặt chưa đúng", str(loi))
             return
@@ -6823,6 +6896,8 @@ class UngDung:
         self._da_log_cho_16h = False
         self._da_dung_xv_16h = False
         self._da_log_cho_gac_16h = False
+        if moc == (0, 0) and getattr(self, "_lam_moi_0h_hom", "") == hom:
+            self._thu_bat_xoay_sau_lam_moi_0h(True)
 
     def _bo_moc_lich(self, hom, cac_moc, ly_do):
         if not cac_moc:
@@ -6996,6 +7071,8 @@ class UngDung:
         # Lịch gộp đúng 00:00: xong thì bỏ nhóm đang dở, xoay vòng lại từ nhóm 1.
         if gio == (0, 0):
             self._lam_moi_0h_hom = hom
+            xoa_lich_su_pho_ban_hom_nay()
+            xoa_xv_tien_trinh()
         nhan = nhan_moc_giao(gio)
         truoc = bool(self.luong_gop_acc_chinh and self.luong_gop_acc_chinh.is_alive())
         truoc |= bool(getattr(self, "_cho_gop_sau_xv", False))
