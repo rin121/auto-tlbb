@@ -1,7 +1,8 @@
-"""Đóng hộp «客户端过多» (client quá nhiều) trước khi Lua sẵn sàng — dự phòng khi hook DLL chưa kịp.
+"""Đóng hộp Win32 trước khi Lua sẵn sàng / khi Launch chặn đăng nhập.
 
-Hộp Microsoft Visual C++ Runtime Library («Runtime Error!») là Game.exe abort. Process không chết
-cho đến khi bấm OK, nên auto tưởng client còn sống. Bấm OK để process thoát, luồng đăng nhập / xoay vòng mở lại.
+- «客户端过多» (client quá nhiều) — dự phòng khi hook DLL chưa kịp.
+- «Nhat Kiem»: máy đã đăng nhập 3 tài khoản (Launch.exe DEVICE_LIMIT).
+- Microsoft Visual C++ Runtime Library: Game.exe abort; process không chết cho đến khi bấm OK.
 """
 import time
 
@@ -87,6 +88,45 @@ def _bam_ok(hwnd):
     win32gui.PostMessage(hwnd, win32con.WM_KEYUP, win32con.VK_RETURN, 0)
 
 
+def la_hop_nhat_kiem_3_acc(tieu_de, chu_con):
+    if (tieu_de or "").strip() != "Nhat Kiem":
+        return False
+    from dang_nhap import bo_dau
+
+    chu = bo_dau(" ".join(chu_con))
+    return "3 tai khoan" in chu or "khong the dang nhap them" in chu
+
+
+def dong_hop_nhat_kiem_gioi_han_acc():
+    """Bấm OK hộp Launch «đã đăng nhập 3 tài khoản». Trả về tiêu đề các hộp vừa đóng."""
+    dong = []
+
+    def enum_cb(hwnd, _):
+        if not win32gui.IsWindowVisible(hwnd):
+            return True
+        try:
+            if win32gui.GetClassName(hwnd) != "#32770":
+                return True
+            tieu_de = win32gui.GetWindowText(hwnd) or ""
+            con = _chu_con(hwnd)
+        except win32gui.error:
+            return True
+        if not la_hop_nhat_kiem_3_acc(tieu_de, con):
+            return True
+        try:
+            _bam_ok(hwnd)
+        except win32gui.error:
+            return True
+        dong.append(tieu_de or "Nhat Kiem")
+        return True
+
+    try:
+        win32gui.EnumWindows(enum_cb, None)
+    except win32gui.error:
+        pass
+    return dong
+
+
 def dong_hop_runtime_error():
     """Bấm OK mọi hộp Runtime Error của Game.exe. Trả về tiêu đề các hộp vừa đóng."""
     dong = []
@@ -126,12 +166,18 @@ def vong_dong_hop_runtime(in_log, nen_dung=None):
             except Exception:
                 nen_dung = None
         try:
-            ds = dong_hop_runtime_error()
+            ds_rt = dong_hop_runtime_error()
+            ds_nk = dong_hop_nhat_kiem_gioi_han_acc()
         except OSError:
-            ds = []
-        if ds and in_log:
+            ds_rt, ds_nk = [], []
+        if ds_rt and in_log:
             try:
                 in_log("Game.exe crash (Runtime Error) — đã bấm OK để client tắt, auto sẽ đăng nhập lại")
+            except Exception:
+                pass
+        if ds_nk and in_log:
+            try:
+                in_log("Đã bấm OK hộp giới hạn 3 acc (Nhat Kiem / Launch)")
             except Exception:
                 pass
         time.sleep(0.4)

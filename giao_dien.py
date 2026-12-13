@@ -2016,6 +2016,16 @@ class UngDung:
                     pass
                 return
 
+    def _xoay_vong_sau_cau_135(self):
+        """Cầu Launch 135 sẵn sàng sau khi mở auto — tự bấm Bắt đầu xoay vòng (giống sau VIP / giao acc)."""
+        if self.luong_xoay_vong and self.luong_xoay_vong.is_alive():
+            return
+        if not cac_tai_khoan_dang_tich():
+            self.in_log("[Cầu 135] Sẵn sàng — chưa tích XV tài khoản nào nên không tự xoay vòng")
+            return
+        self.in_log("[Cầu 135] Sẵn sàng — tự bắt đầu xoay vòng phó bản")
+        self.bat_tat_xoay_vong(nguoi_dung=False)
+
     def _khoi_dong_cau_135_neu_can(self):
         thu_muc = (cau_hinh.doc_tai_khoan().get("thu_muc_game") or "").strip()
         if not thu_muc:
@@ -2023,7 +2033,8 @@ class UngDung:
 
         def chay():
             try:
-                cau_135.dam_bao_cau_135(thu_muc, in_log=self.in_log, giay_cho=15)
+                if cau_135.dam_bao_cau_135(thu_muc, in_log=self.in_log, giay_cho=15):
+                    self.root.after(0, self._xoay_vong_sau_cau_135)
             except LoiDangNhap as loi:
                 self.in_log(str(loi))
             except OSError as loi:
