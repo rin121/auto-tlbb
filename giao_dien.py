@@ -7528,7 +7528,13 @@ def main():
 def _vong_runtime(app, dung_runtime):
     """Luồng nền: không gọi app.in_log (ghi ô Text Tk) — Tk gọi từ luồng phụ làm tk86t.dll access violation."""
     from gioi_han_client import vong_dong_hop_runtime
-    vong_dong_hop_runtime(lambda chu: app.hang_doi.put(("log", chu)), dung_runtime.is_set)
+    from gauto_giam_sat import vong_giam_sat_gauto
+
+    log = lambda chu: app.hang_doi.put(("log", chu))
+    threading.Thread(
+        target=vong_giam_sat_gauto, args=(log, dung_runtime.is_set),
+        daemon=True, name="gauto-giam-sat").start()
+    vong_dong_hop_runtime(log, dung_runtime.is_set)
 
 
 if __name__ == "__main__":

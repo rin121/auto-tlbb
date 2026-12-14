@@ -89,7 +89,9 @@ class TestLuongRuntimeKhongGoiTk(unittest.TestCase):
         def vong(in_log, nen_dung):
             in_log("Game.exe crash (Runtime Error)")
 
-        with patch.object(gioi_han_client, "vong_dong_hop_runtime", vong):
+        with patch.object(gioi_han_client, "vong_dong_hop_runtime", vong), \
+                patch("gauto_giam_sat.vong_giam_sat_gauto"), \
+                patch.object(giao_dien.threading, "Thread"):
             giao_dien._vong_runtime(app, dung)
         app.in_log.assert_not_called()
         self.assertEqual(app.hang_doi.get_nowait(), ("log", "Game.exe crash (Runtime Error)"))
